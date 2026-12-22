@@ -27,6 +27,8 @@ git add -A && git commit && git push
 
 У Cloudflare: `socks`, Settings, Builds. Репозиторій має бути під'єднаний, гілка `main`. Збірка починається лише з нового коміту після під'єднання.
 
+Якщо там написано, що проєкт від'єднано від Git: на GitHub відкрити Settings, Applications, Cloudflare Workers and Pages, Configure і додати `Socks` до вибраних репозиторіїв.
+
 ## Фото
 
 Після згоди гравця фото йде до Claude (модель вказана в `worker/photo.js`), сервер його не зберігає. Працює лише з Telegram: сервер перевіряє підпис гравця. Ліміти: `PHOTOS_PER_PLAYER` (на гравця за весь час) і `PHOTOS_PER_DAY` (на всіх за добу) у `wrangler.jsonc`.
