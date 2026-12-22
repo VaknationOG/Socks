@@ -1,0 +1,25 @@
+# Сокс у колі
+
+Гра для Telegram (Mini App). Працює на Cloudflare Workers, кожен коміт у `main` публікується сам.
+
+- `game/`: сама гра, копія з теки проєкту. Тут нічого не правимо руками.
+- `telegram/shim.js`: запуск у Telegram і онлайн-кола замість можливостей Claude.
+- `worker/index.js`: сервер. Кола друзів, бот, видача музики частинами для iPhone.
+- `tools/build.mjs`: збирає `public/`. Cloudflare запускає його сам.
+
+## Нова версія гри
+
+```sh
+npm ci
+tools/sync.sh /шлях/до/socks-game
+npm run dev      # перевірити
+git add -A && git commit && git push
+```
+
+## Перший запуск
+
+1. Cloudflare: Workers & Pages, Create application, GitHub, цей репозиторій. Назва `socks`, решту не міняти.
+2. Worker `socks`: Settings, Variables and Secrets, додати секрет `BOT_TOKEN` з токеном від BotFather.
+3. Відкрити `https://socks.<твій піддомен>.workers.dev/setup`. Повторно відкривати безпечно.
+
+Токен бота тримаємо лише в секретах Cloudflare, у репозиторії його бути не повинно.
