@@ -15,7 +15,7 @@ export async function photo(request, env, botToken) {
   if (!player) return request.method === 'GET' ? reply(200, { on: false }) : reply(403, { error: 'player' });
 
   const quota = env.QUOTA.getByName('photos'), limits = [Number(env.PHOTOS_PER_PLAYER), Number(env.PHOTOS_PER_DAY)];
-  if (request.method === 'GET') return reply(200, { on: true, left: await quota.left(player, ...limits) });
+  if (request.method === 'GET') return reply(200, { on: true, ...await quota.left(player, ...limits) });
 
   if (Number(request.headers.get('Content-Length')) > MAX_PHOTO) return reply(413, { error: 'size' });
   const bytes = new Uint8Array(await request.arrayBuffer());
@@ -83,7 +83,7 @@ async function whoIs(initData, botToken) {
   try { return String(JSON.parse(data.get('user')).id); } catch { return null; }
 }
 
-// Лічильник спроб за добу (за UTC). Вчорашні записи стираються.
+// Лічильник спроб: на гравця за весь час, на всіх разом за добу (за UTC).
 export class Quota extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
@@ -91,19 +91,17 @@ export class Quota extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS used (day TEXT, player TEXT, n INTEGER, PRIMARY KEY (day, player))');
   }
 
-  today() {
-    const day = new Date().toISOString().slice(0, 10);
-    this.sql.exec('DELETE FROM used WHERE day <> ?', day);
-    return day;
-  }
+  today() { return new Date().toISOString().slice(0, 10); }
 
+  // mine: скільки лишилось гравцеві назавжди, today: скільки лишилось усім на сьогодні
   left(player, perPlayer, perDay) {
-    const r = this.sql.exec('SELECT COALESCE(SUM(n), 0) AS every, COALESCE(SUM(CASE WHEN player = ? THEN n END), 0) AS mine FROM used WHERE day = ?', player, this.today()).one();
-    return Math.max(0, Math.min(perPlayer - r.mine, perDay - r.every));
+    const r = this.sql.exec('SELECT COALESCE(SUM(CASE WHEN day = ? THEN n END), 0) AS today, COALESCE(SUM(CASE WHEN player = ? THEN n END), 0) AS mine FROM used', this.today(), player).one();
+    return { mine: Math.max(0, perPlayer - r.mine), today: Math.max(0, perDay - r.today) };
   }
 
   take(player, perPlayer, perDay) {
-    if (this.left(player, perPlayer, perDay) < 1) return false;
+    const { mine, today } = this.left(player, perPlayer, perDay);
+    if (!mine || !today) return false;
     this.sql.exec('INSERT INTO used VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET n = n + 1', this.today(), player);
     return true;
   }

@@ -25,6 +25,6 @@ git add -A && git commit && git push
 
 ## Фото
 
-Після згоди гравця фото йде до Claude (модель вказана в `worker/photo.js`), сервер його не зберігає. Працює лише з Telegram: сервер перевіряє підпис гравця. Ліміти на добу: `PHOTOS_PER_PLAYER` і `PHOTOS_PER_DAY` у `wrangler.jsonc`.
+Після згоди гравця фото йде до Claude (модель вказана в `worker/photo.js`), сервер його не зберігає. Працює лише з Telegram: сервер перевіряє підпис гравця. Ліміти: `PHOTOS_PER_PLAYER` (на гравця за весь час) і `PHOTOS_PER_DAY` (на всіх за добу) у `wrangler.jsonc`.
 
 Токен бота і ключ Claude тримаємо лише в секретах Cloudflare, у репозиторії їх бути не повинно.
