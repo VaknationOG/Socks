@@ -115,8 +115,26 @@ export class Room extends DurableObject {
 }
 
 // ---------- бот ----------
+// Токен дістаємо з того, що вставили в секрет: зайві пробіли, лапки чи «BOT_TOKEN=» не заважають
+const TOKEN = /\d{6,}:[A-Za-z0-9_-]{20,}/;
+const clean = env => (env.BOT_TOKEN ?? '').normalize('NFKC').replace(/[\s\p{Cf}]/gu, '');
+const token = env => clean(env).match(TOKEN)?.[0] ?? '';
+
+// Що не так зі значенням секрету. Самого значення не показуємо: сторінка відкрита для всіх
+function faults(env) {
+  const v = clean(env), out = [], i = v.indexOf(':');
+  if (/[^\x21-\x7e]/.test(v)) out.push('є літери не з англійської розкладки');
+  if (i < 0) out.push('немає двокрапки, тобто це не весь токен');
+  else {
+    const digits = v.slice(0, i).match(/\d*$/)[0].length, tail = v.slice(i + 1).match(/^[A-Za-z0-9_-]*/)[0].length;
+    if (digits < 6) out.push(`перед двокрапкою цифр: ${digits}, а має бути 8–10`);
+    if (tail !== 35) out.push(`після двокрапки знаків: ${tail}, а має бути 35`);
+  }
+  return out;
+}
+
 const api = async (env, method, body = {}) => {
-  const r = await fetch(`${env.TELEGRAM_API ?? 'https://api.telegram.org'}/bot${env.BOT_TOKEN.trim()}/${method}`, {
+  const r = await fetch(`${env.TELEGRAM_API ?? 'https://api.telegram.org'}/bot${token(env)}/${method}`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
   });
   return r.json();
@@ -124,12 +142,12 @@ const api = async (env, method, body = {}) => {
 
 // Telegram додає цей рядок до кожного запиту, тож чужі запити на /tg відкидаємо
 const hookSecret = async env => {
-  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`socks-webhook:${env.BOT_TOKEN.trim()}`));
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`socks-webhook:${token(env)}`));
   return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
 };
 
 async function webhook(request, env, origin) {
-  if (!env.BOT_TOKEN || request.headers.get('X-Telegram-Bot-Api-Secret-Token') !== await hookSecret(env)) {
+  if (!token(env) || request.headers.get('X-Telegram-Bot-Api-Secret-Token') !== await hookSecret(env)) {
     return new Response('Forbidden', { status: 403 });
   }
   const { message } = await request.json();
@@ -149,9 +167,20 @@ const page = (status, lines) => new Response(
 
 // Відкрити один раз після того, як у Cloudflare доданий секрет BOT_TOKEN. Повторно відкривати безпечно.
 async function setup(env, origin) {
-  if (!env.BOT_TOKEN) return page(503, ['Токена ще немає. Додай у Cloudflare секрет <b>BOT_TOKEN</b> і онови цю сторінку.']);
+  if (!env.BOT_TOKEN?.trim()) return page(503, ['Токена ще немає. Додай у Cloudflare секрет <b>BOT_TOKEN</b> і онови цю сторінку.']);
+  const size = `Довжина збереженого значення: ${env.BOT_TOKEN.length}. У справжнього токена зазвичай 44–46 знаків.`;
+  if (!token(env)) {
+    return page(502, ['У секреті <b>BOT_TOKEN</b> лежить не токен.', `Що не так: ${faults(env).join('; ') || 'незвична форма'}.`, size,
+      'Скопіюй у BotFather весь рядок виду <b>123456789:AA…</b> і заміни секрет.']);
+  }
   const me = await api(env, 'getMe');
-  if (!me.ok) return page(502, ['Telegram не прийняв токен. Скопіюй його з BotFather ще раз і заміни секрет <b>BOT_TOKEN</b>.']);
+  if (!me.ok) {
+    const code = Number(me.error_code);
+    const bad = faults(env);
+    return page(502, [bad.length ? `Токен скопійований неточно: ${bad.join('; ')}. Telegram відповів кодом ${code}.` : `Токен має правильну форму, але Telegram відповів кодом ${code}.`,
+      code === 401 || code === 404 ? 'Такого токена немає: він старий, скасований через /revoke, або в ньому переплутаний знак. Візьми в BotFather чинний токен цього бота і заміни секрет.'
+        : 'Токен тут може бути ні до чого. Онови сторінку за хвилину.', size]);
+  }
   const steps = [
     ['setWebhook', { url: `${origin}/tg`, secret_token: await hookSecret(env), allowed_updates: ['message'] }],
     ['setChatMenuButton', { menu_button: { type: 'web_app', text: 'Грати', web_app: { url: `${origin}/` } } }],
