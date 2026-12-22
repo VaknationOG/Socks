@@ -5,6 +5,7 @@
 - `game/`: сама гра, копія з теки проєкту. Тут нічого не правимо руками.
 - `telegram/shim.js`: запуск у Telegram і онлайн-кола замість можливостей Claude.
 - `worker/index.js`: сервер. Кола друзів, бот, видача музики частинами для iPhone.
+- `worker/photo.js`: підбір зачіски й одягу з фото через Claude. Вимкнено, доки немає секрету `ANTHROPIC_API_KEY`.
 - `tools/build.mjs`: збирає `public/`. Cloudflare запускає його сам.
 
 ## Нова версія гри
@@ -22,4 +23,8 @@ git add -A && git commit && git push
 2. Worker `socks`: Settings, Variables and Secrets, додати секрет `BOT_TOKEN` з токеном від BotFather.
 3. Відкрити `https://socks.<твій піддомен>.workers.dev/setup`. Повторно відкривати безпечно.
 
-Токен бота тримаємо лише в секретах Cloudflare, у репозиторії його бути не повинно.
+## Фото
+
+Після згоди гравця фото йде до Claude (модель вказана в `worker/photo.js`), сервер його не зберігає. Працює лише з Telegram: сервер перевіряє підпис гравця. Ліміти на добу: `PHOTOS_PER_PLAYER` і `PHOTOS_PER_DAY` у `wrangler.jsonc`.
+
+Токен бота і ключ Claude тримаємо лише в секретах Cloudflare, у репозиторії їх бути не повинно.

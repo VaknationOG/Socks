@@ -7,7 +7,9 @@
   "preview_urls": false,
   "build": { "command": "node tools/build.mjs" },
   "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/music/*"] },
-  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
+  "durable_objects": { "bindings": [{ "name": "ROOMS", "class_name": "Room" }, { "name": "QUOTA", "class_name": "Quota" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Quota"] }],
+  // Скільки фото на добу можна надіслати Claude: одному гравцеві й усім разом
+  "vars": { "PHOTOS_PER_PLAYER": 5, "PHOTOS_PER_DAY": 50 },
   "observability": { "enabled": true }
 }

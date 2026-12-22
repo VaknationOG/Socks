@@ -2,6 +2,7 @@
 // Файли в game/ не змінюються, тому нову версію гри можна просто покласти зверху (tools/sync.sh).
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 
 const FILES = ['page.html', 'body.js', 'head.js', 'rig.js', 'photo.js', 'world.js', 'maps.js', 'thumbs.js', 'crowd.js', 'game.js'];
 if (process.argv.includes('--list')) {
@@ -25,7 +26,8 @@ if (process.argv.includes('--raw')) {
 const TEXT = [
   ['<title>Сокс у колі: нова версія</title>', '<title>Сокс у колі</title>'],
   ['<claude-share></claude-share>', ''],
-  ['а Claude підбере зачіску, одяг і кольори.', 'а зачіску й одяг обереш у вкладках.'],
+  ['Гра зніме з фото форму обличчя, очей, носа й губ, а Claude підбере зачіску, одяг і кольори. Найкраще фото: прямо в камеру, при світлі. Воно ніде не зберігається.',
+    'Гра зніме з фото форму обличчя, очей, носа й губ просто на телефоні. Перш ніж надсилати фото кудись, щоб підібрати зачіску й одяг, вона спитає. Найкраще фото: прямо в камеру, при світлі.'],
   ['Тепер підбираю зачіску й одяг, це до хвилини…', 'Ще мить…'],
   ['Відкрий гру в Chrome або в застосунку Claude.', 'Онови Telegram або відкрий гру в Chrome.'],
 ];
@@ -37,6 +39,29 @@ html = html.replace(/<meta name="claude:[^>]*>\n?/g, '');
 
 if (!html.includes('</title>')) throw new Error('Не знайшов </title>: нікуди вставити shim.js');
 html = html.replace('</title>', '</title>\n<script src="shim.js"></script>');
+
+// Запит до Claude про фото беремо з самої гри, але живе він на сервері: інакше через наш ключ
+// можна було б питати що завгодно. Списки зачісок та одягу підставляємо з коду гри.
+const js = FILES.filter(f => f.endsWith('.js')).map(f => src[f]).join('\n');
+function options(name) {
+  const start = js.search(new RegExp(`[\\s,;]${name}=\\{`));
+  if (start < 0) throw new Error(`Не знайшов у грі список ${name}`);
+  const from = js.indexOf('{', start);
+  let depth = 0, quote = '';
+  for (let i = from; i < js.length; i++) {
+    const c = js[i];
+    if (quote) { if (c === '\\') i++; else if (c === quote) quote = ''; }
+    else if (c === "'" || c === '"' || c === '`') quote = c;
+    else if (c === '{') depth++;
+    else if (c === '}' && !--depth) return JSON.stringify(Object.keys(vm.runInNewContext(`(${js.slice(from, i + 1)})`)));
+  }
+  throw new Error(`Список ${name} не закінчується`);
+}
+const ask = js.match(/s\.json\(`([^`]+)`,\{images:/);
+if (!ask) throw new Error('Не знайшов у грі запит про фото (s.json)');
+const prompt = ask[1].replace(/\$\{keys\((\w+)\)\}/g, (_, name) => options(name));
+if (prompt.includes('${')) throw new Error('У запиті про фото лишилась непідставлена змінна');
+writeFileSync(`${root}/worker/prompt.gen.js`, `export default ${JSON.stringify(prompt)};\n`);
 
 const out = `${root}/public`;
 rmSync(out, { recursive: true, force: true });

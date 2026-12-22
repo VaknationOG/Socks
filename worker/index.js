@@ -1,4 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
+import { photo } from './photo.js';
+
+export { Quota } from './photo.js';
 
 const MAX_PLAYERS = 6, MAX_MESSAGE = 8192, STALE = 40000;
 
@@ -13,6 +16,7 @@ export default {
     }
     if (url.pathname.startsWith('/music/')) return music(request, env);
     if (url.pathname === '/tg' && request.method === 'POST') return webhook(request, env, url.origin);
+    if (url.pathname === '/photo') return photo(request, env, token(env));
     if (url.pathname === '/setup') return setup(env, url.origin);
     return new Response('Not found', { status: 404 });
   },

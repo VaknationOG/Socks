@@ -131,5 +131,61 @@
       return r;
     },
   };
-  window.claude = { use: async name => name === 'room' ? room : null };
+
+  // ---- зачіска й одяг із фото ----
+  // Гра питає limits() перед тим, як надіслати фото, тож саме тут просимо згоду. null означає «без Claude»:
+  // тоді гра лишає обличчя, зняте на телефоні, а решту гравець обирає сам.
+  function sheet(title, text, yes, no) {
+    return new Promise(resolve => {
+      const back = document.createElement('div'), box = document.createElement('div');
+      back.className = 'ov';
+      back.style.zIndex = 50;
+      back.setAttribute('role', 'dialog');
+      back.setAttribute('aria-modal', 'true');
+      back.setAttribute('aria-label', title);
+      box.className = 'board';
+      const add = (tag, words, cls) => {
+        const e = document.createElement(tag);
+        e.textContent = words;
+        if (cls) e.className = cls;
+        if (tag === 'p') e.style.margin = 0;
+        box.append(e);
+        return e;
+      };
+      add('h2', title);
+      for (const t of text) add('p', t);
+      const done = v => { back.remove(); resolve(v); };
+      if (yes) add('button', yes, 'go1').onclick = () => done(true);
+      add('button', no).onclick = () => done(false);
+      back.append(box);
+      document.body.append(back);
+      box.querySelector('button').focus();
+    });
+  }
+
+  const signed = { 'X-Init-Data': launch.get('tgWebAppData') ?? '' };
+  const sample = {
+    async limits() {
+      const r = await fetch('photo', { headers: signed });
+      const { on, left } = await r.json();
+      if (!on) return null;
+      if (!left) {
+        await sheet('На сьогодні досить', ['Спроби підібрати зачіску й одяг із фото на сьогодні скінчилися. Завтра можна ще, а поки обери їх у вкладках.'], null, 'Зрозуміло');
+        return null;
+      }
+      const ok = await sheet('Надіслати фото Claude?', [
+        'Щоб підібрати зачіску й одяг, фото піде до компанії Anthropic, яка робить Claude. Сервер гри його не зберігає, а Anthropic зазвичай видаляє такі дані за 30 днів.',
+        'Надсилай своє фото або фото людини, яка не проти.',
+      ], 'Надіслати', 'Ні, оберу сам');
+      return ok ? { images: true } : null;
+    },
+    // запит, який дає гра, сервер не бере: у нього свій такий самий
+    async json(_prompt, { images: [blob] }) {
+      const r = await fetch('photo', { method: 'POST', headers: { ...signed, 'content-type': 'image/jpeg' }, body: blob });
+      if (!r.ok) throw Object.assign(new Error('photo'), { code: r.status === 429 ? 'rate_limited' : 'unavailable' });
+      return r.json();
+    },
+  };
+
+  window.claude = { use: async name => ({ room, sample: launch.has('tgWebAppData') ? sample : null })[name] ?? null };
 })();

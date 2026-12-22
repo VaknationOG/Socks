@@ -3,3 +3,4 @@ public/
 .wrangler/
 .dev.vars*
 .env*
+worker/prompt.gen.js
