@@ -21,7 +21,11 @@ git add -A && git commit && git push
 
 1. Cloudflare: Workers & Pages, Create application, GitHub, цей репозиторій. Назва `socks`, решту не міняти.
 2. Worker `socks`: Settings, Variables and Secrets, додати секрет `BOT_TOKEN` з токеном від BotFather.
-3. Відкрити `https://socks.<твій піддомен>.workers.dev/setup`. Повторно відкривати безпечно.
+3. Відкрити https://socks.vaknationqq.workers.dev/setup. Повторно відкривати безпечно.
+
+## Якщо сайт не оновлюється
+
+У Cloudflare: `socks`, Settings, Builds. Репозиторій має бути під'єднаний, гілка `main`. Збірка починається лише з нового коміту після під'єднання.
 
 ## Фото
 
