@@ -125,12 +125,56 @@
     async leave() { this.stop(); }
   }
 
+  // Гра з групи: ключ групи приходить у посиланні, а в яке саме коло зайти, каже сервер
+  const query = new URLSearchParams(location.search);
+  const start = query.get('tgWebAppStartParam') ?? new URLSearchParams(launch.get('tgWebAppData') ?? '').get('start_param') ?? '';
+  const group = (query.get('g') ?? start.replace(/^g/, '')).match(/^[0-9a-f]{20}$/)?.[0];
+  let toGroup = false;
+
+  async function joinGroup() {
+    for (let i = 0; ; i++) {
+      const r = await fetch(`group/${group}`);
+      if (!r.ok) throw Object.assign(new Error('group'), { code: 'unavailable' });
+      const { room: name } = await r.json();
+      // поки йшла відповідь, коло могло заповнитись: питаємо ще раз
+      try { return await enter(name); } catch (e) { if (e.code !== 'full' || i >= 2) throw e; }
+    }
+  }
+
+  if (group) addEventListener('DOMContentLoaded', async () => {
+    const $ = id => document.getElementById(id), wait = $('wait'), code = $('code'), usual = wait.textContent;
+    const go = document.createElement('button');
+    go.className = 'go1';
+    go.textContent = 'Грати з групою';
+    go.onclick = async () => {
+      const { ON } = window.sox;
+      await ON.lobby();
+      toGroup = true;
+      wait.textContent = 'Ти тут перший з групи. Хто зайде, одразу буде з тобою, а поки набивай сам';
+      // чотири цифри вимагає гра, у колі групи їх не видно
+      code.style.display = 'none';
+      try { await ON.join('0000'); } finally { toGroup = false; }
+    };
+    $('mk').before(go);
+    // кола за кодом працюють, як і раніше
+    room.usual = () => { wait.textContent = usual; code.style.display = ''; };
+    while (!window.sox) await new Promise(r => setTimeout(r, 50));
+    go.click();
+  });
+
+  async function enter(name) {
+    const r = new Room(name);
+    await r.open();
+    r.timer = setInterval(() => r.beat(), PING);
+    return r;
+  }
+
   const room = {
+    usual() {},
     async join(name) {
-      const r = new Room(name);
-      await r.open();
-      r.timer = setInterval(() => r.beat(), PING);
-      return r;
+      if (toGroup) return joinGroup();
+      this.usual();
+      return enter(name);
     },
   };
 
