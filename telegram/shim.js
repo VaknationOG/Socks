@@ -4,6 +4,7 @@
   const PING = 10000, SILENT = 25000, RETRY = [300, 1000, 2000, 4000];
 
   // ---- Telegram ----
+  let ready = null; // Telegram.WebApp, коли завантажиться
   const launch = new URLSearchParams(location.hash.slice(1));
   if (launch.has('tgWebAppData')) {
     try {
@@ -14,14 +15,15 @@
     } catch { /* без імені гра теж працює */ }
     const s = document.createElement('script');
     s.src = 'https://telegram.org/js/telegram-web-app.js';
-    s.onload = () => {
-      const app = window.Telegram.WebApp;
+    ready = new Promise(resolve => { s.onerror = () => resolve(null); s.onload = () => resolve(window.Telegram.WebApp); });
+    ready.then(app => {
+      if (!app) return;
       app.ready();
       app.expand();
       // інакше рух пальцем униз згортає гру
       if (app.isVersionAtLeast('7.7')) app.disableVerticalSwipes();
       if (app.isVersionAtLeast('6.1')) app.setHeaderColor('#e9a06a');
-    };
+    });
     document.head.append(s);
   }
 
@@ -190,5 +192,35 @@
     },
   };
 
-  window.claude = { use: async name => ({ room, sample: launch.has('tgWebAppData') ? sample : null })[name] ?? null };
+  // ---- збережені друзі ----
+  // Живуть у хмарі самого Telegram: окремо для кожного гравця, інші їх не бачать, на наш сервер вони не йдуть.
+  async function friendsDb() {
+    const app = await ready;
+    if (!app?.isVersionAtLeast('6.9')) return null;
+    const call = (method, ...args) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('timeout')), 8000);
+      app.CloudStorage[method](...args, (err, value) => { clearTimeout(timer); err ? reject(new Error(err)) : resolve(value); });
+    });
+    const key = path => path.replace('friends/', 'f_');
+    return {
+      collection: () => ({
+        async get() {
+          const keys = (await call('getKeys')).filter(k => k.startsWith('f_'));
+          const values = keys.length ? await call('getItems', keys) : {};
+          const docs = [];
+          for (const k of keys) {
+            try { const v = JSON.parse(values[k]); docs.push({ id: k.slice(2), data: () => v }); } catch { /* зіпсований запис пропускаємо */ }
+          }
+          return { metadata: { fromCache: false }, docs };
+        },
+      }),
+      doc: path => ({
+        set: v => call('setItem', key(path), JSON.stringify(v)),
+        delete: () => call('removeItem', key(path)),
+      }),
+    };
+  }
+
+  const tools = { room: async () => room, sample: async () => (launch.has('tgWebAppData') ? sample : null), db: friendsDb };
+  window.claude = { telegram: true, use: async name => (await tools[name]?.()) ?? null };
 })();

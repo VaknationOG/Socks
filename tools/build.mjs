@@ -39,9 +39,9 @@ for (const [from, to] of TEXT) {
 html = html.replace(/<meta name="claude:[^>]*>\n?/g, '');
 
 if (!html.includes('</title>')) throw new Error('Не знайшов </title>: нікуди вставити shim.js');
-// Вкладку «Друзі» в редакторі персонажа поки ховаємо: збережені друзі ще не для всіх.
+// Вкладку «Друзі» бачить лише той, у кого друзі вже є: гра ставить клас fr на <html>.
 if (!html.includes('id="b-fr"')) console.warn('Увага: у грі вже немає кнопки b-fr, перевір, чи вкладка «Друзі» схована');
-html = html.replace('</title>', '</title>\n<script src="shim.js"></script>\n<style>#b-fr,#ct [data-k=friends]{display:none!important}</style>');
+html = html.replace('</title>', '</title>\n<script src="shim.js"></script>\n<style>html:not(.fr) #b-fr,html:not(.fr) #ct [data-k=friends]{display:none!important}</style>');
 
 // Запит до Claude про фото беремо з самої гри, але живе він на сервері: інакше через наш ключ
 // можна було б питати що завгодно. Списки зачісок та одягу підставляємо з коду гри.

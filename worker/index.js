@@ -155,7 +155,16 @@ async function webhook(request, env, origin) {
     return new Response('Forbidden', { status: 403 });
   }
   const { message } = await request.json();
-  if (message?.chat?.type === 'private') {
+  // Код друзів із прев'ю: нічого не зберігаємо, лише повертаємо його кнопкою тому, хто надіслав
+  const codes = message?.chat?.type === 'private' ? message.text?.match(/\bsox1[\w-]{20,}/g) : null;
+  if (codes) {
+    const r = await api(env, 'sendMessage', {
+      chat_id: message.chat.id,
+      text: 'Твої друзі готові. Натисни кнопку, і вони з’являться в грі лише в тебе.',
+      reply_markup: { inline_keyboard: codes.slice(0, 8).map((c, i) => [{ text: codes.length > 1 ? `Забрати друзів, частина ${i + 1}` : 'Забрати друзів у гру', web_app: { url: `${origin}/?f=${c}` } }]) },
+    });
+    if (!r.ok) await api(env, 'sendMessage', { chat_id: message.chat.id, text: 'Не вийшло перенести друзів. Перевір, чи код вставлено повністю, і надішли ще раз.' });
+  } else if (message?.chat?.type === 'private') {
     await api(env, 'sendMessage', {
       chat_id: message.chat.id,
       text: 'Сокс у колі: набивай сокс сам, з ботами або з друзями онлайн.',

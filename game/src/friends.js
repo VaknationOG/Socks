@@ -2,10 +2,26 @@
 // вбудовані в гру друзі: {id, n: ім'я, l: образ}. Нові з прев'ю переносяться сюди
 const FRIENDS0=[];
 // список живе на телефоні й, де є спільне сховище артефакту, ще й там (колекція friends)
+// друзі одним рядком sox1…, щоб перенести їх у свій Telegram: id, час, ім'я, маска змінених полів і самі поля
+const FCODE={
+ enc(list){const K=Object.keys(DEF),O=[K.length,list.length],str=s=>{const b=new TextEncoder().encode(s);O.push(b.length,...b)};
+  for(const f of list){str(f.id);str(f.n);for(let i=5;i>=0;i--)O.push(Math.floor(f.t/256**i)%256);const l=cleanLook(f.l),at=O.length;for(let i=0;i<K.length;i+=8)O.push(0);
+   K.forEach((k,i)=>{const v=l[k],d=DEF[k];if(v===d)return;O[at+(i>>3)]|=1<<(i&7);if(ENUM[k])O.push(Object.keys(ENUM[k]).indexOf(v));else if(typeof d=='number')O.push(Math.round(v*10)+20);else for(const j of[1,3,5])O.push(parseInt(v.substr(j,2),16))})}
+  O.push(O.reduce((a,b)=>(a*31+b)%251,7));return'sox1'+btoa(String.fromCharCode(...O)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+ dec(s){if(!/^sox1[\w-]+$/.test(s))throw Error('code');const B=[...atob(s.slice(4).replace(/-/g,'+').replace(/_/g,'/'))].map(c=>c.charCodeAt(0));if(B.pop()!==B.reduce((a,b)=>(a*31+b)%251,7))throw Error('sum');
+  let p=0;const n=B[p++],m=B[p++],K=Object.keys(DEF),str=()=>{const l=B[p++];p+=l;return new TextDecoder().decode(new Uint8Array(B.slice(p-l,p)))},out=[];if(n>K.length)throw Error('new');
+  for(let q=0;q<m;q++){const f={id:str(),n:str().slice(0,14),t:0};for(let i=0;i<6;i++)f.t=f.t*256+B[p++];const M=B.slice(p,p+=Math.ceil(n/8)),l={};
+   for(let i=0;i<n;i++)if(M[i>>3]>>(i&7)&1){const k=K[i];l[k]=ENUM[k]?Object.keys(ENUM[k])[B[p++]]:typeof DEF[k]=='number'?(B[p++]-20)/10:'#'+[0,0,0].map(()=>B[p++].toString(16).padStart(2,'0')).join('')}
+   if(/^[a-z0-9]{1,24}$/.test(f.id))out.push({...f,l:cleanLook({...DEF,...l})})}return out},
+ // по 8 друзів на код, щоб адреса кнопки в боті не була задовга
+ all(list){const o=[];for(let i=0;i<list.length;i+=8)o.push(this.enc(list.slice(i,i+8)));return o.join(' ')}};
 const FR={list:[],cur:null,own:null,sel:null,db:null,note:'',
- init(){const l=store.get('fr',[]);this.list=(Array.isArray(l)?l:[]).filter(f=>f&&f.id).map(f=>({id:String(f.id),n:String(f.n||'').slice(0,14),l:cleanLook(f.l),t:+f.t||0,s:f.s?1:0}));this.sync()},
+ init(){const l=store.get('fr',[]);this.list=(Array.isArray(l)?l:[]).filter(f=>f&&f.id).map(f=>({id:String(f.id),n:String(f.n||'').slice(0,14),l:cleanLook(f.l),t:+f.t||0,s:f.s?1:0}));this.take();this.keep();this.sync()},
+ // друзі з адреси ?f=…, яку дає кнопка бота
+ take(){const u=new URL(location.href),c=u.searchParams.get('f');if(!c)return;u.searchParams.delete('f');try{history.replaceState(null,'',u)}catch(e){}
+  try{const A=FCODE.dec(c);for(const f of A){const o=this.list.find(q=>q.id==f.id);if(!o)this.list.push({...f,s:0});else if(f.t>o.t)Object.assign(o,f)}this.got=A.length;this.note='Перенесено друзів: '+A.length}catch(e){console.info('f',e);this.got=1;this.note='Код друзів пошкоджений. Перенеси їх ще раз.'}},
  all(){const ids=new Set(this.list.map(f=>f.id));return[...FRIENDS0.filter(f=>!ids.has(f.id)).map(f=>({...f,l:cleanLook(f.l),fix:1})),...this.list]},
- keep(){store.set('fr',this.list.map(f=>({id:f.id,n:f.n,l:packLook(f.l),t:f.t,s:f.s})))},
+ keep(){document.documentElement.classList.toggle('fr',!!this.got||this.all().length>0);store.set('fr',this.list.map(f=>({id:f.id,n:f.n,l:packLook(f.l),t:f.t,s:f.s})))},
  async sync(){let d=null;try{d=await(window.claude?.use?window.claude.use('db'):null)}catch(e){}if(!d)return;
   try{const got=await d.collection('friends').get();if(got.metadata&&got.metadata.fromCache)return;this.db=d;const M=new Map(got.docs.map(x=>[x.id,x.data()]));
    for(const id of store.get('frx',[]))if(M.has(id)){M.delete(id);d.doc('friends/'+id).delete().catch(()=>{})}store.set('frx',[]);
@@ -31,7 +47,12 @@ const FR={list:[],cur:null,own:null,sel:null,db:null,note:'',
   plus('+ Новий друг',()=>this.add());for(const f of this.all()){const b=tile(f.n||'Без імені',cleanLook(f.l),'full',f.id==this.sel,()=>{this.sel=this.sel==f.id?null:f.id;this.view(this.sel?f.l:G.my);const s=$('cb').scrollTop;tab('friends');$('cb').scrollTop=s});r.append(b);
    if(f.id==this.sel){const w=document.createElement('div');w.className='fact';const act=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;w.append(x);return x};act('Грати',()=>this.play(f)).style.background='var(--gold)';if(!f.fix){act('Змінити',()=>this.edit(f));const d=act('Видалити',()=>{if(d.dataset.y)this.del(f);else{d.dataset.y=1;d.textContent='Точно видалити?'}})}r.append(w)}}
   plus('+ Мій теперішній персонаж',()=>this.add(G.my));
-  const p=document.createElement('p');p.id='fnote';p.setAttribute('role','status');p.textContent=this.note||(this.all().length?'Друзі самі виходять грати з тобою в колі.':'Додай друга з фото або збери вручну й підпиши. Потім друзі самі виходитимуть грати з тобою в колі.');$('co').append(p)}};
+  const p=document.createElement('p');p.id='fnote';p.setAttribute('role','status');p.textContent=this.note||(this.all().length?'Друзі самі виходять грати з тобою в колі.':'Додай друга з фото або збери вручну й підпиши. Потім друзі самі виходитимуть грати з тобою в колі.');$('co').append(p);
+  if(this.list.length&&!window.claude?.telegram)this.send()},
+ // з прев'ю в Telegram: код іде повідомленням боту, бот відповідає кнопкою. Друзі потрапляють лише тому, хто надіслав
+ send(){const c=FCODE.all(this.list),a=document.createElement('a'),n=document.createElement('p');a.id='ftg';a.className='go1';a.style.cssText='display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;border-radius:14px;padding:8px 14px;font-size:17px';a.textContent='Перенести друзів у мій Telegram';a.target='_blank';a.rel='noopener';a.href='https://t.me/Socksgame_bot?text='+encodeURIComponent(c);
+  n.textContent='Відкриється бот із готовим повідомленням. Надішли його і натисни кнопку у відповіді. Якщо поле порожнє, встав текст: він уже скопійований.';
+  a.onclick=()=>{const old=()=>{const t=document.createElement('textarea');t.value=c;document.body.append(t);t.select();try{document.execCommand('copy')}catch(e){}t.remove()};try{navigator.clipboard.writeText(c).catch(old)}catch(e){old()}};$('co').append(a,n)}};
 // хто грає поруч: спершу друзі, тоді решта
 let frMix=null;
 function crew(n){const A=FR.all().filter(f=>f.n&&f.n!=G.name);if(!frMix)frMix=Math.random();const k=A.length?Math.floor(frMix*A.length):0,o=[...A.slice(k),...A.slice(0,k)].map(f=>({look:f.l,name:f.n}));for(const i of[2,3,4,5,0,1])o.push({look:i,name:LOOKS[i].n});return o.slice(0,n).map(q=>({...q,kind:'bot'}))}
