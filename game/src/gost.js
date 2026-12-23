@@ -1,4 +1,4 @@
-// ===== Бар ГОСТ: всередині й на вулиці перед ним (за фото Вови) =====
+// ===== Бар ГОСТ: всередині й на вулиці перед ним (за фото) =====
 const PLY='#d9a866',PLYD='#b98548',MAUVE='#9c6470';
 // бокова фігура, витягнута на ширину w з фаскою; індекс потрібен, щоб Kit злив її з рештою
 const slab=(key,pts,w,bv=.05)=>Kit.G[key]||(Kit.G[key]=(()=>{const s=new THREE.Shape();pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));const g=new THREE.ExtrudeGeometry(s,{depth:w-bv*2,bevelEnabled:bv>0,bevelSize:bv,bevelThickness:bv,bevelSegments:2}).translate(0,0,-w/2+bv);g.setIndex([...Array(g.attributes.position.count).keys()]);return g})());

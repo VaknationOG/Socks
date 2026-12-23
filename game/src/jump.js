@@ -1,7 +1,7 @@
 // ---------- стрибок: натиснув і відпустив; довше тримаєш, глибше присідаєш і вище летиш; ще раз у повітрі = оберт ----------
 const JMP={
  // jy висота, ju швидкість угору, sa кут оберту, spn скільки обертів за стрибок
- down(){const P=G.ps[G.me];if(!P||G.pause||P.chg!=null)return;if(P.air)this.spin(P);else P.chg=G.now},
+ down(){const P=G.ps[G.me];if(!P||G.pause||P.chg!=null||SPC.busy(P))return;if(P.air)this.spin(P);else P.chg=G.now},
  up(){const P=G.ps[G.me];if(!P||P.chg==null)return;const c=clamp((G.now-P.chg-.08)/.45,0,1);P.chg=null;if(!P.air)this.go(P,.42+.3*c)},
  go(P,h){P.air=1;P.ju=Math.sqrt(2*GRAV*h);P.spn=0;P.did=-9;P.land=0;if(P.kind=='me'){P.jh=r3(h);P.jn=(P.jn||0)+1;AU.hop();buzz(10);LEARN.ev('jump');if(h>=.6)LEARN.ev('high');this.send(P)}},
  spin(P){if(P.sp!=null)return;P.sp=0;P.spn++;if(P.kind=='me'){LEARN.ev('spin');AU.hop(1);this.send(P)}},

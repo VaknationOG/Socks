@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-const FILES = ['page.html', 'body.js', 'head.js', 'rig.js', 'photo.js', 'world.js', 'maps.js', 'gost.js', 'mick.js', 'thumbs.js', 'crowd.js', 'emote.js', 'jump.js', 'friends.js', 'match.js', 'game.js'];
+const FILES = ['page.html', 'body.js', 'head.js', 'rig.js', 'photo.js', 'world.js', 'maps.js', 'gost.js', 'mick.js', 'thumbs.js', 'crowd.js', 'emote.js', 'spec.js', 'jump.js', 'friends.js', 'stats.js', 'match.js', 'game.js'];
 if (process.argv.includes('--list')) {
   console.log(FILES.join('\n'));
   process.exit();
@@ -15,8 +15,8 @@ const src = Object.fromEntries(FILES.map(f => [f, readFileSync(`${root}/game/src
 
 // Той самий порядок і ті самі переноси рядків, що й у src/build.py
 let html = src['page.html'] + ['body.js', 'head.js', 'rig.js', 'photo.js'].map(f => src[f]).join('\n') + '\n'
-  + src['world.js'] + '\n' + src['maps.js'] + src['gost.js'] + src['mick.js'] + src['thumbs.js'] + src['crowd.js'] + src['emote.js'] + src['jump.js']
-  + src['game.js'].replace('/*FRIENDS*/', () => src['friends.js'] + '\n' + src['match.js'])
+  + src['world.js'] + '\n' + src['maps.js'] + src['gost.js'] + src['mick.js'] + src['thumbs.js'] + src['crowd.js'] + src['emote.js'] + src['spec.js'] + src['jump.js']
+  + src['game.js'].replace('/*FRIENDS*/', () => src['friends.js'] + src['stats.js'] + src['match.js'])
   + '\n}</script>\n</body></html>\n';
 if (process.argv.includes('--raw')) {
   writeFileSync(1, html);

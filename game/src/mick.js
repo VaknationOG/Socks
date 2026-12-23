@@ -1,4 +1,4 @@
-// ===== Park Mickiewicza: бруківка біля круглого острівця, Філармонія, парк з пам'ятником (за фото Вови) =====
+// ===== Park Mickiewicza: бруківка біля круглого острівця, Філармонія, парк з пам'ятником (за фото) =====
 // Стоїмо на північ від острівця й дивимось на південь: ліворуч Філармонія, далі сірий будинок, прямо парк, праворуч крамниця з гострим рогом
 // віяла: луска з каменів, кожен ряд перекриває попередній
 const setts=()=>cvTex(1024,1024,(x,W)=>{x.fillStyle='#77756f';x.fillRect(0,0,W,W);const RR=128,st=64,q=16;for(let r=0;r<W/st+4;r++)for(let c=-1;c<=W/256;c++){const cx=c*256+(r%2)*128+128,cy=r*st,R=rng(((r%16)*7+((c+4)%4)*131)+5);x.fillStyle='#8d8a82';x.beginPath();x.arc(cx,cy,RR,Math.PI,0);x.fill();for(let k=0;k<RR/q;k++){const a=RR-k*q,b=a-q,n=Math.max(3,Math.round(Math.PI*(a-q/2)/19));for(let i=0;i<n;i++){const p=Math.PI/n,g=1.5/(a-q/2),t=Math.PI+i*p+g,u=Math.PI+(i+1)*p-g;x.fillStyle=mixH(mixH('#5b6069','#868b93',R()),'#6f655c',R()*.35);x.beginPath();x.arc(cx,cy,a-1.4,t,u);x.arc(cx,cy,b+1.4+R()*1.2,u,t,true);x.fill()}}}

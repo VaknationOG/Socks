@@ -24,9 +24,9 @@ const EMO={btT:0,n:Math.floor(Math.random()*1e6),seen:{},
    const w=eS((t-.12)/.16)*(1-eS((t-.86)/.12)),a=[lerp(lerp(.7*c,-2.7*w,w),-.95,tk),.25,lerp(.2,1.1,tk),.2*tk,0];return{r:a,l:a,b:[.35*c+.3*tk,0,0],h:[.25*tk,0,0],dy:-.24*c+.62*k,rot:-Math.PI*2*eS(j),tuck:tk,fly:j>0&&j<1?1:0,m:[.4,1,0,.8]}}}},
  // удари музики, щоб танець потрапляв у ритм
  beat(t){const T=AU.TR[AU.tr],a=AU.el;if(!T||!a||a.paused)return t*1.55;const b=(a.currentTime-T[4])*T[3]/60;return T[3]>105?b/2:b},
- start(P,k,at,re){const E=this.L[k];if(!E)return;if(P.em)this.end(P);P.emQ=null;const m=new THREE.Sprite(new THREE.SpriteMaterial({map:this.tex(k),transparent:true,depthWrite:false,opacity:0}));m.renderOrder=8;P.rig.g.add(m);P.em={k,E,t:0,w:0,lw:1,out:0,m,at:at&&at!=P?at:null,re};if(E.fist){const f=P.em.f=new THREE.Mesh(fistGeo(),new THREE.MeshStandardMaterial({color:C(P.rig.look.skin),roughness:.75,envMap:ENV,envMapIntensity:.42}));f.position.y=-.24;f.rotation.y=Math.PI;f.castShadow=true;f.visible=false;P.rig.b['armL+'].add(f)}
+ start(P,k,at,re){const E=this.L[k];if(!E||P.em&&P.em.E.pose&&P.em.t<P.em.E.d-.1)return;if(P.em)this.end(P);P.emQ=null;const m=new THREE.Sprite(new THREE.SpriteMaterial({map:this.tex(k),transparent:true,depthWrite:false,opacity:0}));m.renderOrder=8;P.rig.g.add(m);P.em={k,E,t:0,w:0,lw:1,out:0,m,at:at&&at!=P?at:null,re};if(E.pose)m.visible=false;if(E.fist){const f=P.em.f=new THREE.Mesh(fistGeo(),new THREE.MeshStandardMaterial({color:C(P.rig.look.skin),roughness:.75,envMap:ENV,envMapIntensity:.42}));f.position.y=-.24;f.rotation.y=Math.PI;f.castShadow=true;f.visible=false;P.rig.b['armL+'].add(f)}
   if(k=='flip'&&AU.c)AU.noise(AU.c.currentTime+.25,.45,.16,700)},
- end(P){const e=P.em;if(!e)return;P.em=null;if(e.f){e.f.parent&&e.f.parent.remove(e.f);e.f.material.dispose();P.rig.b['hand+'].scale.setScalar(1)}e.m.parent&&e.m.parent.remove(e.m);e.m.material.dispose()},
+ end(P){const e=P.em;if(!e)return;P.em=null;if(e.sc)SPC.rest(P);if(e.f){e.f.parent&&e.f.parent.remove(e.f);e.f.material.dispose();P.rig.b['hand+'].scale.setScalar(1)}e.m.parent&&e.m.parent.remove(e.m);e.m.material.dispose()},
  T:{},tex(k,ic=this.L[k].i){return this.T[ic]||(this.T[ic]=cvTex(128,128,x=>{x.fillStyle='#fff4da';x.beginPath();x.arc(64,58,52,0,7);x.fill();x.beginPath();x.moveTo(40,98);x.lineTo(50,126);x.lineTo(74,104);x.fill();x.font='66px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillStyle='#1b2a2b';x.fillText(ic,64,63)}))},
  // скільки секунд до того, як цьому гравцеві знадобляться ноги
  free(P){const b=G.bag;if(P.air)return 0;if(b.st=='air'&&b.to==P.i&&!b.wild)return timeTo(b.p,b.v,.5);if(b.st=='stall'&&b.by==P.i)return 0;return 9},
@@ -36,9 +36,9 @@ const EMO={btT:0,n:Math.floor(Math.random()*1e6),seen:{},
  mix(o,x,y,z,w){o.quaternion.slerp(this.q.setFromEuler(this.eu.set(x,y,z)),w)},
  post(P,dt){this.yaw(P,dt);
   if(P.emQ){const Q=P.emQ;if(this.free(P)>.95){this.start(P,Q.k);if(P.kind=='me')this.send(Q.k)}else if((Q.t-=dt)<0){P.emQ=null;if(P.kind=='me')pop('Сальто: підкинь сокс вище або віддай пас','low')}}
-  const e=P.em;if(!e)return;const b=P.rig.b,R=P.rig,E=e.E;e.t+=dt;const fr=this.free(P),st=G.bag.st=='stall'&&G.bag.by==P.i;
+  const e=P.em;if(!e)return;const b=P.rig.b,R=P.rig,E=e.E;if(E.pose)e.t=SPC.time(e);else e.t+=dt;const fr=this.free(P),st=G.bag.st=='stall'&&G.bag.by==P.i;
   // сокс приймають тілом чи головою або нахил заважає удару: анімація поступається
-  if(!E.air&&(P.hd||st&&G.bag.s==0||E.legs&&fr<.4))e.out=1;
+  if(!E.air&&!E.pose&&(P.hd||st&&G.bag.s==0||E.legs&&fr<.4))e.out=1;
   if(e.t>E.d-.22)e.out=1;e.w=clamp(e.w+(e.out?-dt/.2:dt/.16),0,1);if(e.w<=0&&e.out){this.end(P);return}
   const w=E.air?1:eS(e.w),busy=P.air||P.feet[1].on||P.feet[-1].on||R.run&&R.run.w>.25;e.lw=damp(e.lw,busy?0:1,14,dt);const lw=E.air?1:w*e.lw,p=E.p(e.t,this.beat(e.t)),h=G.bag.st=='held'&&G.bag.by==P.i;
   P.emR=[b.neck.rotation.clone(),b.head.rotation.clone()];
@@ -50,6 +50,7 @@ const EMO={btT:0,n:Math.floor(Math.random()*1e6),seen:{},
    if(p.rot)hp.quaternion.multiply(this.q.setFromAxisAngle(X1,p.rot));
    for(const s of[1,-1]){const F=R.f[s],k=s>0?'+':'-';if(p.fly){const t=p.tuck;b['legU'+k].quaternion.setFromEuler(this.eu.set(-1.95*t-.12*(1-t),0,s*.06));b['legL'+k].quaternion.setFromEuler(this.eu.set(2.05*t+.2*(1-t),0,0));b['foot'+k].quaternion.setFromEuler(this.eu.set(.5,0,0));const m=R.blob[s];if(m)m.material.opacity*=clamp(1-hop*1.3,.15,1)}
     else{const an=F.an.clone();if(p.up){an.y+=p.up[s>0?0:1]*lw}R.leg(s,an,F.pole,F.q)}}}
+  if(E.pose)SPC.pose(P,e);
   if(R.fm)for(let i=0;i<4;i++){const v=lerp(R.mo[i],p.m[i],w);for(const q of R.fm)q.morphTargetInfluences[i]=v}
   if(e.k=='clap'&&AU.c&&AU.on){const n=Math.floor((e.t*20+Math.PI*1.5)/(Math.PI*2));if(n!=e.cn){e.cn=n;AU.noise(AU.c.currentTime,.05,P.kind=='bot'?.09:.22,1700)}}
   // палець прямо вгору, тильний бік кисті до того, кому показують, хоч як зігнута рука
@@ -70,7 +71,7 @@ const EMO={btT:0,n:Math.floor(Math.random()*1e6),seen:{},
  say(q,k,at,d=0,re){q.emL={k,at,re,t:G.now+d+Math.random()*.25}},
  send(k,at){if(net())ON.room.presence({e:[k,++this.n,at?at.peer:'']}).catch(()=>{})},
  // мій вибір; боти поруч інколи відповідають
- mine(k,at){const P=G.ps[G.me],E=this.L[k];if(!P||!E||G.pause)return;const O=G.ps.filter(q=>q!=P);if(E.aim&&!at&&O.length){if(O.length>1){this.who(k);return}at=O[0]}if(k=='come'&&!at)at=G.ps[G.bag.by];if(E.air&&this.free(P)<.95){P.emQ={k,t:4};return}this.start(P,k,at);this.send(k,at);pop(E.aim&&at?E.i+' → '+at.name:E.n,'low');if(E.aim)return;
+ mine(k,at){const P=G.ps[G.me],E=this.L[k];if(!P||!E||G.pause)return;if(E.pose)return;const O=G.ps.filter(q=>q!=P);if(E.aim&&!at&&O.length){if(O.length>1){this.who(k);return}at=O[0]}if(k=='come'&&!at)at=G.ps[G.bag.by];if(E.air&&this.free(P)<.95){P.emQ={k,t:4};return}this.start(P,k,at);this.send(k,at);pop(E.aim&&at?E.i+' → '+at.name:E.n,'low');if(E.aim)return;
   if(!net()){const B=G.ps.filter(q=>q.kind=='bot'&&!q.em),r={hi:'hi',clap:'bow',dance:'dance',laugh:'laugh',palm:'laugh',flex:'clap',bow:'clap',dab:'clap',flip:'clap'}[k];if(r)B.sort(()=>Math.random()-.5).slice(0,k=='dance'||k=='hi'?2:1).forEach((q,i)=>this.say(q,r,P,.6+i*.45))}},
  // кому: імена зʼявляються в тій самій панелі, зліва направо, як у колі
  who(k){const e=$('emp'),L=[...$('chips').children];e.classList.add('who');for(const c of L){const b=document.createElement('button');b.className='nm';b.dataset.i=c.dataset.i;b.append(...[...c.childNodes].map(n=>n.cloneNode(true)));this.tap(b,()=>{const Q=G.ps[+b.dataset.i];this.open(0);if(Q)this.mine(k,Q)});e.append(b)}this.open(1)},
@@ -82,12 +83,12 @@ const EMO={btT:0,n:Math.floor(Math.random()*1e6),seen:{},
   if(ev=='drop'){if(own){if(R<.75)this.say(A,this.one(['palm','palm','palm','bow']),null,.45);if(q&&Math.random()<.4)this.say(q,'laugh',A,.9)}else if(q&&R<.5)this.say(q,this.one(['laugh','palm']),A,.6);return}
   if(G.now-(this.lm??-9)<6)return;let k='';if(ev=='hack')k=R<.65&&this.one(['dance','clap','flex','dab']);else if(ev=='epic'){if(own){if(R<.35&&!A.em){this.lm=G.now;this.say(A,this.one(['dab','flex']),null,.7)}return}k=R<.65&&this.one(['clap','clap','clap','bow'])}else if(ev=='rally')k=R<.6&&'clap';else if(ev=='wait')k=R<.7&&'come';
   if(k&&q){this.lm=G.now;this.say(q,k,A&&!own?A:null,ev=='wait'?0:.95)}},
- tick(dt){this.fly(dt);const b=G.bag;if(b.st!='held')this.wt=0;else if(b.t>5&&!this.wt&&G.ps[b.by]?.kind=='me'){this.wt=1;this.mood('wait',b.by)}
+ tick(dt){this.fly(dt);SPC.tick(dt);const b=G.bag;if(b.st!='held')this.wt=0;else if(b.t>5&&!this.wt&&G.ps[b.by]?.kind=='me'){this.wt=1;this.mood('wait',b.by)}
   for(const P of G.ps){const l=P.emL;if(l&&G.now>=l.t){P.emL=null;if(!this.L[l.k].legs||this.free(P)>1.2){this.start(P,l.k,l.at,l.re);if(net()&&P.kind=='bot')ON.room.presence({eb:[P.peer,l.k,l.at?l.at.peer:'',++this.n]}).catch(()=>{})}}}},
  open(v){const e=$('emp');if(!v||!e.classList.contains('who')||!e.querySelector('.nm')){e.classList.remove('who');e.querySelectorAll('.nm').forEach(b=>b.remove())}e.hidden=!v;$('emb').setAttribute('aria-expanded',!!v);clearTimeout(this.ct);if(v)this.ct=setTimeout(()=>this.open(0),6000)},
- show(m){this.open(0);this.fx.forEach(f=>this.kill(f));this.fx=[];$('emb').hidden=!['solo','circle','online','pass'].includes(m)},
+ show(m){this.open(0);SPC.clear();SPC.btn();this.fx.forEach(f=>this.kill(f));this.fx=[];$('emb').hidden=!['solo','circle','online','pass'].includes(m)},
  // pointerdown, а не click: другий палець у цей час може тримати ногу, і click тоді не приходить
  tap(b,f){b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();AU.init();f()});b.addEventListener('click',e=>{if(!e.detail)f()})},
  init(){
-  for(const k in this.L){const b=document.createElement('button');b.textContent=this.L[k].i;b.dataset.k=k;b.setAttribute('aria-label',this.L[k].n);this.tap(b,()=>{this.open(0);this.mine(k)});$('emp').append(b)}
+  for(const k in this.L){if(this.L[k].pose)continue;const b=document.createElement('button');b.textContent=this.L[k].i;b.dataset.k=k;b.setAttribute('aria-label',this.L[k].n);this.tap(b,()=>{this.open(0);this.mine(k)});$('emp').append(b)}
   this.tap($('emb'),()=>this.open($('emp').hidden))}};

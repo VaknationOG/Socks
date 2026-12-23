@@ -6,7 +6,7 @@ const GLASS={'':'Без окулярів',round:'Круглі',square:'Квад�
 const BROWS={soft:'М’які',straight:'Рівні',arch:'Дугою',thick:'Густі',thin:'Тонкі',angry:'Суворі',slit:'З прорізом'};
 const MOUTHS={smile:'Усмішка',calm:'Спокійний',grin:'Широка усмішка',smirk:'Хитрий',tongue:'Язик видно',tout:'Язик назовні'};
 const EARR={'':'Без сережок',stud:'Гвіздки',hoop:'Кільця',big:'Великі кільця',drop:'Підвіски'}, MARKS={'':'Чиста шкіра',freck:'Веснянки',mole:'Родимка',scar:'Шрам',zinc:'Сонцезахист',paint:'Бойовий розпис',rasta:'Раста-смужки',star:'Зірочки',vit:'Вітиліго'};
-const MTH={'':'Нічого',cig:'Сигарета',roll:'Самокрутка',pick:'Зубочистка',straw:'Травинка',lolly:'Льодяник'};
+const MTH={'':'Нічого',cig:'Сигарета',roll:'Самокрутка',pick:'Зубочистка',straw:'Травинка',lolly:'Льодяник',ring:'Кільце в носі'};
 const LIPS={'':'Природні',rose:'Рожеві',red:'Червоні',plum:'Сливові',gloss:'Блиск'}, LASH={'':'Звичайні',long:'Довгі',wing:'Зі стрілками'}, NECKS={'':'Без нічого',chain:'Ланцюжок',cuban:'Товстий ланцюг',medal:'Медальйон',beads:'Раста-намисто',shell:'Мушлі'}, WRISTS={'':'Без нічого',band:'Напульсники',rasta:'Раста-браслети',watch:'Годинник',smart:'Смарт-годинник',mix:'Годинник і бісер',bead:'Бісер',cuff:'Шкіряні браслети',gold:'Тонкі браслети'},BAGS={'':'Без сумки',waist:'Бананка',cross:'Через плече',back:'Рюкзак'}, SOCKS={'':'Без шкарпеток',low:'Короткі',mid:'Середні',high:'Високі',knee:'До колін'};
 const DEF={skin:'#c98d66',hair:'#2a1812',hair2:'#2a1812',eye:'#4a2c1a',style:'short',hat:'',hatc:'#c8322b',beard:'',glass:'',glassc:'#1d1d22',brow:'soft',mouth:'smile',lips:'',lash:'',mark:'',ear:'',earc:'#e8b62c',
  fw:5,jaw:5,chin:5,cheek:5,es:5,ed:5,et:5,nw:5,nl:5,lp:5,mw:5,er:5,
@@ -203,6 +203,7 @@ function mouthGeo(L,S,rig){const h=hgeo(1),k=L.mth;rig.tip=null;
   const rod=(t0,t1,r0,r1,f,o={})=>h.lock(t=>{const q=lerp(t0,t1,t),p=at(q);if(o.bend)p[1]+=o.bend(q);return p},t=>lerp(r0,r1,t),typeof f=='function'?f:()=>f,null,{n:o.n||8,m:10,out:()=>[0,1,0]});
   if(k=='cig'){const[f,w,g]=c('#d99a52','#f6f2e8','#8d8880');rod(0,.023,.0039,.0039,f);rod(.023,L1-.006,.0039,.0039,w);rod(L1-.006,L1,.0038,.0033,g)}
   if(k=='roll'){const[f,w,g]=c('#cfae78','#efe4c8','#6e675e');rod(0,.012,.0026,.0028,f);rod(.012,L1-.005,.0028,.0052,t=>w.clone().multiplyScalar(.93+.07*Math.sin(t*40)));rod(L1-.005,L1,.0052,.004,g)}
+  if(k=='ring'){let b=[0,0,0];for(let y=-.015;y>-.062;y-=.001){const p=S.pt(0,y);if(p[2]>b[2])b=p}h.add(new THREE.TorusGeometry(.0078,.0014,8,28),C('#dcdce4'),{p:[0,b[1]-.0118,b[2]-.0062],r:[-.25,0,0]})}
   if(k=='pick')rod(0,L1,.0015,.0007,C('#d8b27a'));
   if(k=='straw'){rod(0,L1,.0013,.0009,C('#a9a24a'),{n:14,bend:q=>-q*q*2.2});const e=at(L1);for(let i=0;i<9;i++)h.add(new THREE.SphereGeometry(.0034,6,5),C(i%2?'#c9b45a':'#a88f3c'),{p:[e[0]+(i%2?.003:-.003)+d.x*(i*.003-.01),e[1]-L1*L1*2.2-i*.0022+.006,e[2]+d.z*(i*.003-.01)],s:[.7,1.3,.7]})}
   if(k=='lolly'){rod(0,L1,.0018,.0018,C('#f4f0e6'));const e=at(L1+.008),r=C(L.hatc),w=C('#fff3e4');h.add(new THREE.SphereGeometry(.0145,24,18),(X,Y,Z)=>Math.sin(Math.atan2(Y-e[1],X-e[0])*4+Math.hypot(X-e[0],Y-e[1])*260)>.2?w:r,{p:e})}

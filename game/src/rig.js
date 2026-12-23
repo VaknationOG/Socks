@@ -8,8 +8,14 @@ class Smoke{constructor(rig){this.r=rig;this.n=0;this.t=0;this.b=2.5;this.q=[];t
   this.r.tip.material.color.setRGB(1,.16+.12*Math.sin(this.r.t*3),.02);const i=this._i||(this._i=new THREE.Matrix4());i.copy(g.matrixWorld).invert();
   for(const k of this.q){if(!k.s.visible)continue;k.a+=dt;const t=k.a/k.l;if(t>=1){k.s.visible=false;continue}k.v.y=damp(k.v.y,.2,2,dt);k.v.x=damp(k.v.x,Math.sin(k.a*4+k.f)*.05,1.6,dt);k.v.z=damp(k.v.z,0,1.6,dt);k.w.addScaledVector(k.v,dt);k.s.position.copy(k.w).applyMatrix4(i);k.s.scale.setScalar(.012+k.r*Math.sqrt(t)*1.7);k.s.material.opacity=k.o*Math.min(1,t*9)*(1-t)**1.4}}}
 let BLOBG=null,BLT=null;const blobTex=()=>BLT||(BLT=cvTex(64,64,x=>{const g=x.createRadialGradient(32,32,3,32,32,31);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.4,'rgba(255,255,255,.5)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64)}));
+// джинсовка: кілька вершин тягнулися за чужою кісткою
+const mend=r=>{r.g.traverse(m=>{if(!m.isSkinnedMesh||!m.geometry.index)return;const G=m.geometry,I=G.index.array,q=G.attributes.position,si=G.attributes.skinIndex,sw=G.attributes.skinWeight,n=q.count;if(G._md)return;G._md=1;const side=i=>{const c=r.skl.bones;let a=0;for(let k=0;k<4;k++){const b=c[si.array[i*4+k]],w=sw.array[i*4+k];if(b==r.b['armL+']||b==r.b['hand+'])a+=w;else if(b==r.b['armL-']||b==r.b['hand-'])a-=w}return a};
+ const key=new Map(),id=new Int32Array(n);for(let i=0;i<n;i++){const k=[q.getX(i),q.getY(i),q.getZ(i)].map(v=>Math.round(v*5e3)).join();if(!key.has(k))key.set(k,i);id[i]=key.get(k)}
+ const nb=new Map(),ad=(a,b)=>{a=id[a];b=id[b];if(a==b)return;if(!nb.has(a))nb.set(a,new Set());nb.get(a).add(b)};for(let i=0;i<I.length;i+=3)for(const[a,b]of[[0,1],[1,2],[2,0]]){ad(I[i+a],I[i+b]);ad(I[i+b],I[i+a])}
+ for(let it=0;it<8;it++){const A=new Map();for(const v of nb.keys())A.set(v,side(v));for(const[v,N]of nb){const L=[...N].sort((a,b)=>A.get(a)-A.get(b)),md=L[L.length>>1];if(Math.abs(A.get(v)-A.get(md))>.22){for(let k=0;k<4;k++){si.array[v*4+k]=si.array[md*4+k];sw.array[v*4+k]=sw.array[md*4+k]}}}}
+ for(let i=0;i<n;i++)if(id[i]!=i)for(let k=0;k<4;k++){si.array[i*4+k]=si.array[id[i]*4+k];sw.array[i*4+k]=sw.array[id[i]*4+k]}si.needsUpdate=sw.needsUpdate=true})};
 class Rig{
- constructor(L,o={}){this.look=L=o.raw?L:{...DEF,...L};this.g=new THREE.Group();this.own=[];this.tex=[];this.mats=[];const b=this.b=makeBones();const nh=o.only&&o.only.length&&!o.headOnly;let H;if(nh){H=new THREE.Group();this.lids=[];this.eyes=[];this.uS={value:V()};this.skinM=skinMat({color:C(L.skin)},{skin:1});this.topY=.3}else H=buildHead(L,this);b.head.add(H);poseBind(b,1);
+ constructor(L,o={}){this.look=L=o.raw?L:{...DEF,...L};this.heel=L.shoe=='heel';this.g=new THREE.Group();this.own=[];this.tex=[];this.mats=[];const b=this.b=makeBones();const nh=o.only&&o.only.length&&!o.headOnly;let H;if(nh){H=new THREE.Group();this.lids=[];this.eyes=[];this.uS={value:V()};this.skinM=skinMat({color:C(L.skin)},{skin:1});this.topY=.3}else H=buildHead(L,this);b.head.add(H);poseBind(b,1);
   this.g.add(b.hips);this.g.updateMatrixWorld(true);const skl=new THREE.Skeleton(BN.map(n=>b[n]),BIND.inv);this.skl=skl;
   if(!o.headOnly){const cloth=(pat,a,c2,pr,hem)=>{const t=patTex(pat,a,c2);this.tex.push(t);let p=null;if(pr){p=printTex(pr,c2,a);this.tex.push(p)}return skinMat({roughness:.9,envMapIntensity:.4},{cloth:{tex:t,print:p,hem,halo:pr&&['dots','check','sailor','wide'].includes(pat)?new THREE.Vector4(...C(a).toArray(),1):null}})};
    const M={skin:()=>this.skinM,top:()=>cloth(L.pat,L.top,L.top2,L.print,TP[L.toph].hem),trim:()=>skinMat({color:C(TP[L.toph].u?L.top2:L.toph=='hoodie'||L.pat=='plain'&&!L.print?mixH(L.top,'#000000',.1):L.top2),roughness:.9}),bot:()=>cloth(L.bpat,L.shorts,L.shorts2,0,L.both=='skirt'?.565:.88-BT[L.both].l*.995),under:()=>skinMat({color:C(mixH(L.toph=='dress'?L.top:L.shorts,'#000000',.35)),roughness:.9}),misc:()=>skinMat({vertexColors:true,roughness:.62})};
@@ -18,6 +24,7 @@ class Rig{
   poseBind(b,0);
   this.sk=new THREE.SkeletonHelper(b.hips);this.sk.material.depthTest=false;this.sk.material.linewidth=2;this.sk.visible=false;this.sk.frustumCulled=false;
   this.joints=[];const jg=new THREE.SphereGeometry(.017,8,6),jm=new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false,transparent:true});for(const n of BN){const j=new THREE.Mesh(jg,jm);j.renderOrder=9;j.visible=false;b[n].add(j);this.joints.push(j)}
+  if(L.toph=='denim'&&!nh&&!o.headOnly)mend(this);
   if(this.tip&&!o.raw)this.smoke=new Smoke(this);
   // м'яка тінь під кожною стопою, густішає, коли стопа торкається землі
   this.blob={};if(!o.raw)for(const s of[1,-1]){const m=new THREE.Mesh(BLOBG||(BLOBG=new THREE.PlaneGeometry(.3,.42).rotateX(-Math.PI/2)),new THREE.MeshBasicMaterial({map:blobTex(),transparent:true,depthWrite:false,opacity:0,color:C('#3a1c0a')}));m.renderOrder=1;this.g.add(m);this.mats.push(m.material);this.blob[s]=m}
@@ -26,7 +33,7 @@ class Rig{
   this.arm={1:{x:0,z:.12,e:.25},'-1':{x:0,z:.12,e:.25}};this.lean=V();this.hy=0;this.hx=0;this.sway=V();this.swv=V();this.lastHead=null;this.t=Math.random()*9;this.look3=null;this.cheer=0;this.blink=1;this.nod=0;this.nz0=Math.random()*6}
  skeleton(on){this.sk.visible=on;for(const j of this.joints)j.visible=on;for(const m of this.mats){if(m._t==null){m._t=m.transparent;m._o=m.opacity}m.transparent=on||m._t;m.opacity=on?m._o*.4:m._o;m.needsUpdate=true}}
  dispose(){for(const g of this.own)g.keep||g.dispose();for(const t of this.tex)t.keep||t.dispose();for(const m of this.mats)m.dispose();this.skl.dispose();this.sk.geometry.dispose()}
- leg(s,an,pole,fq){const b=this.b,k=s>0?'+':'-',hq=b.hips.quaternion;const hip=V(s*LX,.88-HIPY,0).applyQuaternion(hq).add(b.hips.position);
+ leg(s,an,pole,fq){const b=this.b,k=s>0?'+':'-';if(this.heel){an=V(0,HEEL.h,0).applyQuaternion(fq).add(an);fq=fq.clone().multiply(_q2.setFromAxisAngle(X1,HEEL.a));b['toe'+k].rotation.x=-HEEL.a}const hq=b.hips.quaternion;const hip=V(s*LX,.88-HIPY,0).applyQuaternion(hq).add(b.hips.position);
   const d=an.clone().sub(hip);let L=d.length();d.divideScalar(L||1);L=clamp(L,.34,THIGH+SHIN-.004);
   const c=(THIGH*THIGH+L*L-SHIN*SHIN)/(2*THIGH*L),sn=Math.sqrt(Math.max(0,1-c*c));
   // нога високо спереду: коліно дивиться вгору, інакше стегно перекручується
@@ -65,7 +72,7 @@ class Rig{
   const groove=Math.sin(this.t*4.0)*(o.groove??.012);this.hx=damp(this.hx,side*.045,12,dt);this.hy=damp(this.hy,-.045-.05*Math.min(1,lift)-(o.crouch||0)+.09*Math.min(0,this.lean.x)+(kn>.7?.03:0),14,dt);
   this.lean.x=damp(this.lean.x,lift*.16+(o.leanX||0)+rw*rz*(.05+.13*fast),9,dt);this.lean.z=damp(this.lean.z,-side*.13*lift+(o.leanZ||0)-rw*rx*.1,9,dt);const gu=gait(1).u*rw*(Math.abs(rz)>.35?rz:.35*(rz<0?-1:1)),bob=rw*(.012+.022*fast)*Math.cos(R.ph*2);
   this.nod=Math.max(0,this.nod-dt);const nd=this.nod>0?Math.sin(Math.PI*(1-this.nod/.3)):0;
-  b.hips.position.set(this.hx,HIPY+this.hy+groove*.6+nd*.075+bob,-.01-lift*.03-Math.min(0,this.lean.x)*.16);b.hips.quaternion.setFromEuler(new THREE.Euler(this.lean.x*.25,side*lift*.18-gu*.12,-side*.05*lift+groove*(1-rw)));
+  b.hips.position.set(this.hx,HIPY+(this.heel?HEEL.h:0)+this.hy+groove*.6+nd*.075+bob,-.01-lift*.03-Math.min(0,this.lean.x)*.16);b.hips.quaternion.setFromEuler(new THREE.Euler(this.lean.x*.25,side*lift*.18-gu*.12,-side*.05*lift+groove*(1-rw)));
   b.spine.rotation.set(this.lean.x*.7,0,this.lean.z*.6-groove);b.chest.rotation.set(this.lean.x*.6,-side*lift*.16+gu*.26,this.lean.z*.6-groove);
   for(const s of[1,-1])this.leg(s,this.f[s].an,this.f[s].pole,this.f[s].q);
   let hx=.05,hyw=0;if(o.look){const l=toL(o.look);l.y-=jy;hyw=clamp(Math.atan2(l.x,Math.max(.25,l.z)),-.9,.9);hx=clamp(-Math.atan2(l.y-1.6,Math.hypot(l.x,Math.max(.3,l.z))),-.75,.8)}if(o.head){hx=-.22;hyw=0}if(o.bal){hx=-.06;hyw=0}hx+=nd*.35;
