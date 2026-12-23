@@ -56,13 +56,18 @@ function options(name) {
     if (quote) { if (c === '\\') i++; else if (c === quote) quote = ''; }
     else if (c === "'" || c === '"' || c === '`') quote = c;
     else if (c === '{') depth++;
-    else if (c === '}' && !--depth) return JSON.stringify(Object.keys(vm.runInNewContext(`(${js.slice(from, i + 1)})`)));
+    else if (c === '}' && !--depth) {
+      // список може включати інший, як ...ROCK у PRINTS
+      const text = js.slice(from, i + 1), parts = {};
+      for (const [, part] of text.matchAll(/\.\.\.(\w+)/g)) parts[part] = Object.fromEntries(options(part).map(k => [k, '']));
+      return Object.keys(vm.runInNewContext(`(${text})`, parts));
+    }
   }
   throw new Error(`Список ${name} не закінчується`);
 }
 const ask = js.match(/s\.json\(`([^`]+)`,\{images:/);
 if (!ask) throw new Error('Не знайшов у грі запит про фото (s.json)');
-const prompt = ask[1].replace(/\$\{keys\((\w+)\)\}/g, (_, name) => options(name));
+const prompt = ask[1].replace(/\$\{keys\((\w+)\)\}/g, (_, name) => JSON.stringify(options(name)));
 if (prompt.includes('${')) throw new Error('У запиті про фото лишилась непідставлена змінна');
 writeFileSync(`${root}/worker/prompt.gen.js`, `export default ${JSON.stringify(prompt)};\n`);
 

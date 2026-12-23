@@ -296,7 +296,7 @@ const LEARN={i:0,n:0,ok:0,w:0,S:[
  {t:'Плече',d:'Натисни на плече персонажа й тримай. Потім легкий рух угору підкине сокс собі.',g:'sh',need:1,feed:'high'},
  {t:'Груди й пузо',d:'Сокс летить: натисни на груди чи живіт персонажа й тримай. Він відхилиться назад і прийме. Легко вгору відбиває.',g:'torso',need:1,feed:'high'},
  {t:'Розворот',d:'Натисни ↻ і вдар п’яткою: палець угору, як завжди. Можна й задом: тримай палець угорі.',g:'turn',need:1,feed:'back'},
- {t:'Стрибок',d:'Кнопка зі стрілкою вгору, праворуч. Торкнись, щоб стрибнути. Затримай, щоб присісти, і відпусти: злетиш вище.',g:'jump',need:1},
+ {t:'Стрибок',d:'Велика кнопка зі стрілкою праворуч унизу. Торкнись, щоб стрибнути. Затримай, щоб присісти, і відпусти: злетиш вище.',g:'jump',need:1},
  {t:'Удар у стрибку',d:'Стрибни й підбий сокс у повітрі ногою чи головою: очок удвічі більше. Натисни її ще раз у повітрі: оберт на 360°.',g:'air',need:1,feed:'high'},
  {t:'Ходи',d:'Унизу екрана джойстик. Тримай, тягни і дійди до кола. Працює й тоді, коли сокс летить.',g:'walk',need:1},
  {t:'Подача',d:'Сокс у руці. Свайпни в бік імені того, кому кидаєш.',g:'swipe',need:1,feed:'hand'},
@@ -442,7 +442,7 @@ const btn=(id,v,f)=>{const b=document.createElement('button');b.dataset.v=v;b.on
  for(const k in MAPS){const b=btn('wg',k,k=>{store.set('map',k);setMap(k,scene)}),c=new Image();c.src=MAPTH[k];c.alt=MAPS[k][0];b.append(c)}
  document.addEventListener('visibilitychange',()=>{if(AU.el)AU.play()});[...AU.TR.map((t,i)=>[i,t[1],t[2]]),[-1,'Без музики','']].forEach(([i,n,k])=>{const b=btn('tg',i,v=>AU.pickT(v-AU.tr)),s=document.createElement('small');b.textContent=n;s.textContent=k;if(k)b.append(s)});G.pk=paintMenu;
  $('mh').onclick=()=>{AU.init();AU.pickT(1);pop('♪ '+AU.tname(),'low')};
- $('t-ok').onclick=()=>{store.set('taught3',1);$('teach').hidden=true;G.pause=false;AU.init()};$('turn').onclick=()=>{AU.init();turn()};
+ $('t-ok').onclick=()=>{store.set('taught3',1);$('teach').hidden=true;G.pause=false;AU.init()};$('turn').onclick=()=>{AU.init();const P=G.ps[G.me];P&&P.air?JMP.spin(P):turn()};
  {const e=$('jump'),dn=v=>{AU.init();v.preventDefault();try{e.setPointerCapture(v.pointerId)}catch(_){}JMP.down()},u=()=>JMP.up(),sp=v=>v.key==' '&&!$('hud').hidden&&!(v.target.matches?.('input,button')&&v.target!=e);e.addEventListener('pointerdown',dn);e.addEventListener('pointerup',u);e.addEventListener('pointercancel',u);e.addEventListener('contextmenu',v=>v.preventDefault());addEventListener('keydown',v=>{if(sp(v)){v.preventDefault();if(!v.repeat)JMP.down()}});addEventListener('keyup',v=>{if(sp(v)){v.preventDefault();JMP.up()}})}
  $('lk').onclick=()=>{AU.init();if(LEARN.S[LEARN.i])LEARN.go(LEARN.i+1);else circle()};$('lx').onclick=()=>menu();$('b-learn').onclick=$('t-go').onclick=()=>{$('more').hidden=true;store.set('taught3',1);$('teach').hidden=true;AU.init();LEARN.start()};$('b-mt').onclick=()=>{AU.init();MT.on?MT.close():MT.open()};$('mtx').onclick=()=>MT.close();$('help').onclick=()=>{MT.close();$('teach').hidden=false;G.pause=!net()};
  $('mk').onclick=()=>{AU.init();const c=String(1000+Math.floor(Math.random()*9000));store.set('own',{c,x:[]});ON.join(c)};$('jn').onsubmit=e=>{e.preventDefault();AU.init();ON.join($('rc').value)};
