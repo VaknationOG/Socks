@@ -60,18 +60,22 @@ function emitBag(x={}){if(!net())return;const b=G.bag;G.seq++;ON.send({seq:G.seq
 const r3=v=>Math.round(v*1000)/1000, id=i=>G.ps[i]?.peer??null;
 function hold(i){const b=G.bag;b.st='held';b.by=b.to=i;b.v.set(0,0,0);b.t=0;G.rally=0;G.hacks=0;G.cyc.clear();G.ps.forEach(p=>{p.row=0;p.scr=null;p.want={x:0,z:0}});b.wild=0;b.wh='';G.row=0;trailP=[];hud();
  G.aimJ=-1;if(mine(i))hint(G.ps.length>1?'Подача твоя: свайпни в бік імені того, кому кидаєш':'Торкнись екрана, щоб підкинути сокс');else hint(net()?'Подає '+G.ps[i].name:'')}
-function fly(p,v,by,to,extra){const b=G.bag;b.st='air';b.p.copy(p);b.v.copy(v);b.by=by;b.to=to;b.t=0;b.s=0;const P=G.ps[to];b.wild=0;b.wind=0;b.wa=null;b.wok=0;b.dd=0;if(P&&P.kind=='bot')botPlan(P,extra);if(mine(to)&&by!=to)hint('')}
+function fly(p,v,by,to,extra){const b=G.bag;b.st='air';b.p.copy(p);b.v.copy(v);b.by=by;b.to=to;b.t=0;b.s=0;const P=G.ps[to];b.wild=0;b.why='';b.wind=0;b.wa=null;b.wok=0;b.dd=0;if(P&&P.kind=='bot')botPlan(P,extra);if(mine(to)&&by!=to)hint('')}
 const timeTo=(p,v,h)=>{const d=v.y*v.y+2*GRAV*(p.y-h);return d<0?.05:(v.y+Math.sqrt(d))/GRAV};
 function aimAt(p,tgt,vy){const T=timeTo(p,{y:vy},tgt.y);return V((tgt.x-p.x)/T,vy,(tgt.z-p.z)/T)}
-function passTo(i,j,p,pow=0,err=0){const P=G.ps[j],r=()=>(Math.random()-.5)*2;const t=P.wor(V(r()*(.14+err),.5,.36+r()*(.08+err*.6)),P.seat.clone().add(P.home));const apex=Math.max(1.95+pow*.45,p.y+.35);const vy=Math.sqrt(2*GRAV*Math.max(.35,apex-p.y));fly(p,aimAt(p,t,vy),i,j)}
-function kickTo(i,p,a,sp,err=0){const me=G.ps[i],L=G.lvl,j=pick(a);if(L=='easy'){passTo(i,j,p,clamp((sp-3.5)/3,0,1),err);return j}
+// де гравець зараз: друг онлайн міг відійти від свого місця
+const spot=P=>P.seat.clone().add(P.kind=='net'?P.off:P.home);
+function passTo(i,j,p,pow=0,err=0){const P=G.ps[j],r=()=>(Math.random()-.5)*2;const t=P.wor(V(r()*(.14+err),.5,.36+r()*(.08+err*.6)),spot(P));const apex=Math.max(1.95+pow*.45,p.y+.35);const vy=Math.sqrt(2*GRAV*Math.max(.35,apex-p.y));fly(p,aimAt(p,t,vy),i,j)}
+function kickTo(i,p,a,sp,err=0){const me=G.ps[i],L=G.lvl,j=pick(a);
+ // з друзями онлайн пас завжди долітає: від сили змаху залежить лише висота дуги
+ if(L=='easy'||net()){passTo(i,j,p,clamp((sp-3.5)/(L=='easy'?3:8),0,1),net()?Math.min(err,.04):err);return j}
  // сила змаху = дальність; на «чесно» ще й напрям без підправлення
- const rt=L=='mid'?(sp/6)**.32:(sp/6)**.34,lo=L=='mid'?.8:.86,hi=L=='mid'?1.25:1.2,l=me.loc(G.ps[j].seat.clone().add(G.ps[j].home),me.pos),D=Math.hypot(l.x,l.z)-.36,ta=Math.atan2(l.x,l.z),aa=clamp(a,-1.45,1.45)*1.15,ang=L=='mid'?ta+clamp(aa-ta,-.5,.5)*(rt>hi+.2?1:.25):ta+(aa-ta)*.55;
+ const rt=L=='mid'?(sp/6)**.32:(sp/6)**.34,lo=L=='mid'?.8:.86,hi=L=='mid'?1.25:1.2,l=me.loc(spot(G.ps[j]),me.pos),D=Math.hypot(l.x,l.z)-.36,ta=Math.atan2(l.x,l.z),aa=clamp(a,-1.45,1.45)*1.15,ang=L=='mid'?ta+clamp(aa-ta,-.5,.5)*(rt>hi+.2?1:.25):ta+(aa-ta)*.55;
  const far=rt>hi+.24,d=far?5.5+(rt-hi-.24)*34:rt>hi?D*(1+(rt-hi)*2.4):rt<lo?Math.max(.45,D*(1-(lo-rt)*4)):D,pw=rt>hi?1:rt<lo?-1:0;
  const tgt=me.wor(V(Math.sin(ang)*Math.min(d,18),far?.06:.5,Math.cos(ang)*Math.min(d,18)));const apex=Math.max(p.y+.3,far?2.6+Math.min(d,18)*.13:1.95+(rt-1)*.8),v=aimAt(p,tgt,Math.sqrt(2*GRAV*(apex-p.y)));
- let q=-1,bd=.95;G.ps.forEach((P,k)=>{if(k==i)return;const u=P.seat.clone().add(P.wor(V(0,0,.36),V())),e=Math.hypot(tgt.x-u.x,tgt.z-u.z);if(e<bd){bd=e;q=k}});
- if(far||q<0){fly(p,v,i,i);G.bag.wild=1;pop(far?'Ого, засильно!':pw>0?'Перелетів!':pw<0?'Не долетів!':'Повз!','low');return -1}
- fly(p,v,i,q);if(pw)pop(pw>0?'Трохи засильно':'Трохи слабко','low');return q}
+ let q=-1,bd=1.2;G.ps.forEach((P,k)=>{if(k==i)return;const u=spot(P).add(P.wor(V(0,0,.36),V())),e=Math.hypot(tgt.x-u.x,tgt.z-u.z);if(e<bd){bd=e;q=k}});
+ if(far||q<0){fly(p,v,i,i);G.bag.wild=1;G.bag.why=far?'Засильно! ':pw>0?'Перелетів! ':pw<0?'Не долетів! ':'Повз! ';return -1}
+ fly(p,v,i,q);return q}
 function passed(j){if(j>=0)LEARN.ev('pass');if(G.mode!='pass')return;if(j<0){G.strk=0;return}if(j==G.tg){G.strk++;G.pts+=20+5*Math.min(6,G.strk);const r=G.best.pass||0;if(G.strk>r){G.best.pass=G.strk;store.set('best',G.best)}pop('Влучив! Серія '+G.strk,G.strk%5==0?'big':'hot');if(G.strk%5==0){AU.yoohoo(true);G.ps.forEach(p=>p.rig.cheer=1)}}else{pop('Це був пас: '+G.ps[j].name,'low');G.strk=0}hud();newTg(j)}
 function newTg(not){let j;do j=Math.floor(Math.random()*G.ps.length);while(j==G.me||(j==not&&Math.random()<.8));G.tg=j;hint('Пас: '+G.ps[j].name);hud()}
 function selfPop(i,p,vy,lx,lz,ex){const P=G.ps[i];fly(p,aimAt(p,P.wor(V(lx,.5,lz)),vy),i,i,ex)}
@@ -82,7 +86,7 @@ function touch(i,su,kind,q){const P=G.ps[i];if(G.demo)return;G.rally++;if(!G.cyc
  if(mine(i)){const hog=G.ps.length>1&&P.row>8;let pts=MOVES[su].p*(kind=='stall'?2:1);if(kind=='atw')pts=MOVES.atw.p;if(cap)pts=MOVES.cap.p;if(G.last==su+kind)pts=Math.round(pts/2);if(q>.75)pts+=5;pts*=1+G.hacks;G.last=su+kind;if(hog)pts=0;G.pts+=pts;
   if(hog){if(!hk)pop('Дай і друзям пограти')}else trick((kind=='atw'?'Навколо світу':cap?(P.rig.look.hat&&P.rig.look.hat!='band'?'У кепку!':'На голову!'):kind=='stall'?'Стол: '+MOVES[su].n.toLowerCase():MOVES[su].n)+(q>.75?', чисто':''),pts,epic)}
  hud()}
-function drop(i){const b=G.bag;const wl=b.wild,wh=world.land(b.p);b.wh=wh;G.ps.forEach(p=>{p.want={x:0,z:0};p.scr=null});if(G.ps[i])G.ps[i].shrug=1.6;b.st='dead';b.t=0;b.v.multiplyScalar(.25);b.v.y=0;b.to=i;wh=='water'?AU.splash():wh=='bush'?AU.rustle():AU.drop();if(mine(i))buzz(60);G.strk=0;const k=G.mode=='pass'?'prally':G.ps.length>1?(net()?'online':'circle'):'solo';if(!G.demo&&G.mode!='menu'&&G.rally>0){const old=G.best[k]||0;const rec=G.rally>old;if(rec){G.best[k]=G.rally;store.set('best',G.best)}pop(rec&&G.rally>3?'Рекорд: '+G.rally+' '+tw(G.rally):(wh=='water'?'Плюх, у воду! ':wh=='bush'?(world.say||'Полетів у кущі! '):wl&&Math.hypot(b.p.x,b.p.z)>G.R+1?'За коло! ':G.ps.length>1?G.ps[i].name+': упав. ':'Упав. ')+G.rally+' '+tw(G.rally),'low')}}
+function drop(i){const b=G.bag;const wl=b.wild,wh=world.land(b.p);b.wh=wh;G.ps.forEach(p=>{p.want={x:0,z:0};p.scr=null});if(G.ps[i])G.ps[i].shrug=1.6;b.st='dead';b.t=0;b.v.multiplyScalar(.25);b.v.y=0;b.to=i;wh=='water'?AU.splash():wh=='bush'?AU.rustle():AU.drop();if(mine(i))buzz(60);G.strk=0;const k=G.mode=='pass'?'prally':G.ps.length>1?(net()?'online':'circle'):'solo';if(!G.demo&&G.mode!='menu'&&G.rally>0){const old=G.best[k]||0;const rec=G.rally>old;if(rec){G.best[k]=G.rally;store.set('best',G.best)}pop(rec&&G.rally>3?'Рекорд: '+G.rally+' '+tw(G.rally):(wh=='water'?'Плюх, у воду! ':wh=='bush'?(world.say||'Полетів у кущі! '):wl&&Math.hypot(b.p.x,b.p.z)>G.R+1?'За коло! ':wl&&b.why?b.why:G.ps.length>1?G.ps[i].name+': упав. ':'Упав. ')+G.rally+' '+tw(G.rally),'low')}}
 const tw=n=>{const a=n%10,b=n%100;return a==1&&b!=11?'дотик':a>1&&a<5&&(b<11||b>14)?'дотики':'дотиків'};
 // ---------- бот: план дотику ----------
 function botPlan(P,ex){const D=G.demo,b=G.bag,lv={easy:.05,mid:.03,hard:.012}[G.lvl]||.04;
