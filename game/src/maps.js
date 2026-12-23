@@ -133,7 +133,7 @@ function mapRave(S){const K=new Kit(S);S.fog=new THREE.Fog(C('#1c1238'),18,75);K
  for(let i=0;i<3;i++){const h=K.halo(['#7a4dff','#ff2d8a','#2ad0ff'][i],5.5,-4+i*4,2,sz+2.5,.16);K.anim.push((t,b)=>{h.position.x=-4+i*4+Math.sin(t*.3+i)*1.6;h.material.opacity=.12+b*.1})}
  return worldEnd(K,[...cd.map(q=>[q[0],q[1],.35]),...st.map(q=>[q[0],q[1],1.2])],{bit:'#ff8ad0',say:'Полетів у натовп! ',run:[3.8,-3,4]})}
 // ---------- перемикання ----------
-const MAPS={beach:['Пляж',s=>makeWorld(s)],bar:['ГОСТ, бар',mapGost],baro:['ГОСТ, вулиця',mapGostOut],flat:['Квартира',mapFlat],city:['Центр міста',mapCity],wood:['Галявина в лісі',mapWood],rave:['Рейв надворі',mapRave]};
+const MAPS={beach:['Пляж',s=>makeWorld(s)],bar:['ГОСТ, бар',mapGost],baro:['ГОСТ, вулиця',mapGostOut],mick:['Park Mickiewicza',mapMick],flat:['Квартира',mapFlat],city:['Центр міста',mapCity],wood:['Галявина в лісі',mapWood],rave:['Рейв надворі',mapRave]};
 let mapG=null,mapK='';
 function setMap(k,scene){if(!Object.hasOwn(MAPS,k))k='beach';if(k==mapK)return;if(mapG){scene.remove(mapG);mapG.traverse(o=>{if(o.geometry&&!Object.values(Kit.G).includes(o.geometry))o.geometry.dispose();for(const m of o.material?[].concat(o.material):[])if(!Object.values(MAT).includes(m)){if(m.map&&m.map!=HLT)m.map.dispose();m.dispose()}if(o.isInstancedMesh)o.dispose();if(o.shadow&&o.shadow.map)o.shadow.map.dispose()})}
  mapG=new THREE.Group();mapK=k;world=MAPS[k][1](mapG);scene.add(mapG);scene.fog=mapG.fog||null;scene.background=mapG.background||null;world(t0||0,0,0);return world}
