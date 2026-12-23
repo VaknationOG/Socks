@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-const FILES = ['page.html', 'body.js', 'head.js', 'rig.js', 'photo.js', 'world.js', 'maps.js', 'thumbs.js', 'crowd.js', 'game.js'];
+const FILES = ['page.html', 'body.js', 'head.js', 'rig.js', 'photo.js', 'world.js', 'maps.js', 'thumbs.js', 'crowd.js', 'emote.js', 'jump.js', 'friends.js', 'game.js'];
 if (process.argv.includes('--list')) {
   console.log(FILES.join('\n'));
   process.exit();
@@ -15,7 +15,8 @@ const src = Object.fromEntries(FILES.map(f => [f, readFileSync(`${root}/game/src
 
 // Той самий порядок і ті самі переноси рядків, що й у src/build.py
 let html = src['page.html'] + ['body.js', 'head.js', 'rig.js', 'photo.js'].map(f => src[f]).join('\n') + '\n'
-  + src['world.js'] + '\n' + src['maps.js'] + src['thumbs.js'] + src['crowd.js'] + src['game.js']
+  + src['world.js'] + '\n' + src['maps.js'] + src['thumbs.js'] + src['crowd.js'] + src['emote.js'] + src['jump.js']
+  + src['game.js'].replace('/*FRIENDS*/', () => src['friends.js'])
   + '\n}</script>\n</body></html>\n';
 if (process.argv.includes('--raw')) {
   writeFileSync(1, html);
@@ -38,7 +39,9 @@ for (const [from, to] of TEXT) {
 html = html.replace(/<meta name="claude:[^>]*>\n?/g, '');
 
 if (!html.includes('</title>')) throw new Error('Не знайшов </title>: нікуди вставити shim.js');
-html = html.replace('</title>', '</title>\n<script src="shim.js"></script>');
+// Вкладку «Друзі» в редакторі персонажа поки ховаємо: збережені друзі ще не для всіх.
+if (!html.includes('id="b-fr"')) console.warn('Увага: у грі вже немає кнопки b-fr, перевір, чи вкладка «Друзі» схована');
+html = html.replace('</title>', '</title>\n<script src="shim.js"></script>\n<style>#b-fr,#ct [data-k=friends]{display:none!important}</style>');
 
 // Запит до Claude про фото беремо з самої гри, але живе він на сервері: інакше через наш ключ
 // можна було б питати що завгодно. Списки зачісок та одягу підставляємо з коду гри.

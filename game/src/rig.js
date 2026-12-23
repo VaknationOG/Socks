@@ -11,8 +11,8 @@ let BLOBG=null,BLT=null;const blobTex=()=>BLT||(BLT=cvTex(64,64,x=>{const g=x.cr
 class Rig{
  constructor(L,o={}){this.look=L=o.raw?L:{...DEF,...L};this.g=new THREE.Group();this.own=[];this.tex=[];this.mats=[];const b=this.b=makeBones();const nh=o.only&&o.only.length&&!o.headOnly;let H;if(nh){H=new THREE.Group();this.lids=[];this.eyes=[];this.uS={value:V()};this.skinM=skinMat({color:C(L.skin)},{skin:1});this.topY=.3}else H=buildHead(L,this);b.head.add(H);poseBind(b,1);
   this.g.add(b.hips);this.g.updateMatrixWorld(true);const skl=new THREE.Skeleton(BN.map(n=>b[n]),BIND.inv);this.skl=skl;
-  if(!o.headOnly){const cloth=(pat,a,c2,pr,hem)=>{const t=patTex(pat,a,c2);this.tex.push(t);let p=null;if(pr){p=printTex(pr,c2,a);this.tex.push(p)}return skinMat({roughness:.9,envMapIntensity:.4},{cloth:{tex:t,print:p,hem}})};
-   const M={skin:()=>this.skinM,top:()=>cloth(L.pat,L.top,L.top2,L.print,TP[L.toph].hem),trim:()=>skinMat({color:C(TP[L.toph].u?L.top2:L.toph=='hoodie'||L.pat=='plain'&&!L.print?mixH(L.top,'#000000',.1):L.top2),roughness:.9}),bot:()=>cloth(L.bpat,L.shorts,L.shorts2,0,L.both=='skirt'?.565:.88-BT[L.both].l*.995),misc:()=>skinMat({vertexColors:true,roughness:.62})};
+  if(!o.headOnly){const cloth=(pat,a,c2,pr,hem)=>{const t=patTex(pat,a,c2);this.tex.push(t);let p=null;if(pr){p=printTex(pr,c2,a);this.tex.push(p)}return skinMat({roughness:.9,envMapIntensity:.4},{cloth:{tex:t,print:p,hem,halo:pr&&['dots','check','sailor','wide'].includes(pat)?new THREE.Vector4(...C(a).toArray(),1):null}})};
+   const M={skin:()=>this.skinM,top:()=>cloth(L.pat,L.top,L.top2,L.print,TP[L.toph].hem),trim:()=>skinMat({color:C(TP[L.toph].u?L.top2:L.toph=='hoodie'||L.pat=='plain'&&!L.print?mixH(L.top,'#000000',.1):L.top2),roughness:.9}),bot:()=>cloth(L.bpat,L.shorts,L.shorts2,0,L.both=='skirt'?.565:.88-BT[L.both].l*.995),under:()=>skinMat({color:C(mixH(L.toph=='dress'?L.top:L.shorts,'#000000',.35)),roughness:.9}),misc:()=>skinMat({vertexColors:true,roughness:.62})};
    const put=(g,m)=>{const s=new THREE.SkinnedMesh(g,m);s.castShadow=s.receiveShadow=true;s.frustumCulled=false;s.bind(skl,new THREE.Matrix4());this.g.add(s);if(!this.mats.includes(m))this.mats.push(m);return s};
    for(const[k,g]of bodyParts(L))if(!nh||o.only.includes(k))put(g(),M[k]());if(L.tat&&!nh){const t=tatTex(L.tat);this.tex.push(t);const s=put(tatGeo(L.build),new THREE.MeshStandardMaterial({map:t,transparent:true,opacity:.78,roughness:.6,polygonOffset:true,polygonOffsetFactor:-2}));s.castShadow=false}}
   poseBind(b,0);
@@ -36,7 +36,7 @@ class Rig{
   const tq=basis(kv,new THREE.Quaternion()),sq=basis(av.clone().sub(kv),new THREE.Quaternion());
   b['legU'+k].quaternion.copy(hq).invert().multiply(tq);b['legL'+k].quaternion.copy(tq).invert().multiply(sq);b['foot'+k].quaternion.copy(sq).invert().multiply(fq)}
  // feet: {1:{on,x,y,z,surf},-1:{…}} у локальних координатах тіла; pos/ry — куди стало тіло
- update(dt,feet,pos,ry,o={}){this.t+=dt;const b=this.b,g=this.g;g.position.set(pos.x,0,pos.z);g.rotation.y=ry;
+ update(dt,feet,pos,ry,o={}){this.t+=dt;const b=this.b,g=this.g;const jy=o.jy||0;g.position.set(pos.x,jy,pos.z);g.rotation.y=ry;
   const cs=Math.cos(ry),sn=Math.sin(ry),toL=p=>V((p.x-pos.x)*cs-(p.z-pos.z)*sn,p.y,(p.x-pos.x)*sn+(p.z-pos.z)*cs),toW=p=>V(pos.x+p.x*cs+p.z*sn,p.y,pos.z-p.x*sn+p.z*cs);
   // біг: фаза кроку йде від швидкості тіла, руки махають навхрест до ніг
   const R=this.run||(this.run={p:pos.clone(),v:V(),ph:0,w:0});if(dt>.001){const v=pos.clone().sub(R.p).divideScalar(dt);v.y=0;if(v.length()>6)v.set(0,0,0);R.v.lerp(v,1-Math.exp(-14*dt));R.p.copy(pos)}
@@ -52,6 +52,8 @@ class Rig{
     else if(S=='outside'){q.setFromAxisAngle(Z1,s*1.25);an=cp.clone().add(V(0,-.055,-.05));pole.set(-s*.55,0,1)}
     else{q.setFromAxisAngle(X1,.55);an=cp.clone().add(V(0,-.45,-.13));pole.set(s*.1,.3,1)}
     F.lift=damp(F.lift,1,16,dt);lift=Math.max(lift,clamp(f.y/.7,0,1.2));side-=s;kn=f.y;
+   }else if(o.air){ // у стрибку вільна нога підібрана, носок униз
+    F.plant=null;F.step=null;an=o.spin?V(s*.045,.16,s*-.03):V(s*.11,.21,s>0?.03:-.15);q.setFromAxisAngle(X1,.5);F.lift=damp(F.lift,0,14,dt)
    }else{ // опорна/крокуюча нога
     const home=V(s*(.1+(o.wide||0)),.075,s*.02);const hw=toW(home);if(!F.plant){F.plant=toW(F.an);F.step={t:0,a:F.plant.clone()}}
     const oth=this.f[-s];if(!F.step&&F.plant.distanceTo(hw)>.13&&!(oth.step&&oth.step.t<.6)&&!(feet&&feet[-s]&&feet[-s].on&&F.plant.distanceTo(hw)<.3))F.step={t:0,a:F.plant.clone()};
@@ -66,13 +68,13 @@ class Rig{
   b.hips.position.set(this.hx,HIPY+this.hy+groove*.6+nd*.075+bob,-.01-lift*.03-Math.min(0,this.lean.x)*.16);b.hips.quaternion.setFromEuler(new THREE.Euler(this.lean.x*.25,side*lift*.18-gu*.12,-side*.05*lift+groove*(1-rw)));
   b.spine.rotation.set(this.lean.x*.7,0,this.lean.z*.6-groove);b.chest.rotation.set(this.lean.x*.6,-side*lift*.16+gu*.26,this.lean.z*.6-groove);
   for(const s of[1,-1])this.leg(s,this.f[s].an,this.f[s].pole,this.f[s].q);
-  let hx=.05,hyw=0;if(o.look){const l=toL(o.look);hyw=clamp(Math.atan2(l.x,Math.max(.25,l.z)),-.9,.9);hx=clamp(-Math.atan2(l.y-1.6,Math.hypot(l.x,Math.max(.3,l.z))),-.75,.8)}if(o.head){hx=-.22;hyw=0}if(o.bal){hx=-.06;hyw=0}hx+=nd*.35;
+  let hx=.05,hyw=0;if(o.look){const l=toL(o.look);l.y-=jy;hyw=clamp(Math.atan2(l.x,Math.max(.25,l.z)),-.9,.9);hx=clamp(-Math.atan2(l.y-1.6,Math.hypot(l.x,Math.max(.3,l.z))),-.75,.8)}if(o.head){hx=-.22;hyw=0}if(o.bal){hx=-.06;hyw=0}hx+=nd*.35;
   b.neck.rotation.x=damp(b.neck.rotation.x,(hx-this.lean.x)*.45,10,dt);b.head.rotation.x=damp(b.head.rotation.x,(hx-this.lean.x)*.5,10,dt);b.head.rotation.y=damp(b.head.rotation.y,hyw*.75,10,dt);b.neck.rotation.y=damp(b.neck.rotation.y,hyw*.25,10,dt);
-  for(const s of[1,-1]){const m=this.blob[s];if(m){const a=this.f[s].an,h=Math.max(0,a.y-.075);m.position.set(a.x,.014,a.z+.035);m.scale.setScalar(1+h*1.2);m.material.opacity=.62*Math.exp(-h*5)}}
+  for(const s of[1,-1]){const m=this.blob[s];if(m){const a=this.f[s].an,h=Math.max(0,a.y+jy-.075);m.position.set(a.x,.014-jy,a.z+.035);m.scale.setScalar(1+h*1.2);m.material.opacity=.62*Math.exp(-h*5)}}
   // руки: баланс протилежною до ноги
   this.cheer=Math.max(0,this.cheer-dt);for(const s of[1,-1]){const A=this.arm[s],k=s>0?'+':'-',opp=side==s?1:.7;let z=.16+lift*.75*opp,x=-.12-lift*.35+Math.sin(this.t*4+s)*.05,e=.45+lift*.4,ad=11;
    if(rw>.02){const w=rw*(1-.6*Math.min(1,lift)),u=gu/Math.max(rw,.01)*s,am=.38+.42*fast;x=lerp(x,.02+u*am,w);z=lerp(z,.13+.06*fast,w);e=lerp(e,.5+.85*fast-u*.3,w);ad=11+17*w}
-   if(o.bal||o.head){const w=o.bal?1:.7;z=.3+.1*w+.07*Math.sin(this.t*1.9+s*1.1);x=-.26-s*.07+.09*Math.sin(this.t*2.3+s*1.7);e=.85+.12*Math.sin(this.t*1.6+s);ad=8}const bk=clamp(-(o.leanX||0)/.62,0,1);if(bk>0){z=lerp(z,.52+.05*Math.sin(this.t*2+s),bk);x=lerp(x,.3+s*.06,bk);e=lerp(e,.8,bk);ad=9}if(o.shrug){z=.75;x=-.35;e=1.35}if(this.cheer>0){z=.5;x=-2.5+Math.sin(this.t*14+s)*.2;e=.5}
+   if(o.bal||o.head){const w=o.bal?1:.7;z=.3+.1*w+.07*Math.sin(this.t*1.9+s*1.1);x=-.26-s*.07+.09*Math.sin(this.t*2.3+s*1.7);e=.85+.12*Math.sin(this.t*1.6+s);ad=8}const bk=clamp(-(o.leanX||0)/.62,0,1);if(bk>0){z=lerp(z,.52+.05*Math.sin(this.t*2+s),bk);x=lerp(x,.3+s*.06,bk);e=lerp(e,.8,bk);ad=9}if(o.air){z=o.spin?.12:.85;x=o.spin?-.75:-.45;e=o.spin?1.9:.55;ad=16}if(o.shrug){z=.75;x=-.35;e=1.35}if(this.cheer>0){z=.5;x=-2.5+Math.sin(this.t*14+s)*.2;e=.5}
    if(o.hold&&s==-1){z=.12;x=-.75;e=1.05}if(o.throw&&s==-1){z=.1;x=-1.5;e=.25}
    A.x=damp(A.x,x,ad,dt);A.z=damp(A.z,z,ad,dt);A.e=damp(A.e,e,ad,dt);b['armU'+k].rotation.set(A.x,0,s*A.z);b['armL'+k].rotation.set(-A.e,0,s*-.1);b['hand'+k].rotation.x=-.1}
   // міміка: радість, подив, прикрість, зосередженість
@@ -82,6 +84,6 @@ class Rig{
   this.blink-=dt;if(this.blink<-.12)this.blink=1.5+Math.random()*3;{const c=this.blink<0,eo=sl(this.look,'eo'),up=c?.2:({long:-.52,wing:-.46}[this.look.lash]??-.48)-eo*.17,sq=this.mo[1]*.16+this.mo[4]*.14-this.mo[3]*.16,dn=c?.12:-.46-eo*.12+this.mo[1]*.2;for(const l of this.lids){l.up.rotation.x=damp(l.up.rotation.x,up+(c?0:sq),40,dt);l.dn.rotation.x=Math.PI-damp(Math.PI-l.dn.rotation.x,dn,40,dt)}const ey=clamp(hyw*.3,-.3,.3),ex=clamp((hx-.05)*.35,-.22,.22);for(const e of this.eyes){e.rotation.y=damp(e.rotation.y,ey,12,dt);e.rotation.x=damp(e.rotation.x,ex,12,dt)}}
   if(this.smoke)this.smoke.tick(dt);
   // інерція волосся
-  const hw=V(0,1.6+this.hy,0).add(pos);if(this.lastHead){const v=hw.clone().sub(this.lastHead).divideScalar(Math.max(dt,.004));const lx=v.x*cs-v.z*sn,lz=v.x*sn+v.z*cs;const ax=(-lx*.16-this.sway.x)*90-this.swv.x*9,az=(-lz*.16+v.y*.12-this.sway.z)*90-this.swv.z*9;this.swv.x+=ax*dt;this.swv.z+=az*dt;this.sway.x=clamp(this.sway.x+this.swv.x*dt,-.7,.7);this.sway.z=clamp(this.sway.z+this.swv.z*dt,-.7,.7)}this.lastHead=hw;
+  const hw=V(0,1.6+this.hy+jy,0).add(pos);if(this.lastHead){const v=hw.clone().sub(this.lastHead).divideScalar(Math.max(dt,.004));const lx=v.x*cs-v.z*sn,lz=v.x*sn+v.z*cs;const ax=(-lx*.16-this.sway.x)*90-this.swv.x*9,az=(-lz*.16+v.y*.12-this.sway.z)*90-this.swv.z*9;this.swv.x+=ax*dt;this.swv.z+=az*dt;this.sway.x=clamp(this.sway.x+this.swv.x*dt,-.7,.7);this.sway.z=clamp(this.sway.z+this.swv.z*dt,-.7,.7)}this.lastHead=hw;
   const tilt=b.head.rotation.x+b.neck.rotation.x+this.lean.x;this.uS.value.set(clamp(this.sway.x,-.6,.6),0,clamp(tilt*.75+this.sway.z,-.3,.6))
  }}
