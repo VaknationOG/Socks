@@ -3,14 +3,14 @@ const JMP={
  // jy висота, ju швидкість угору, sa кут оберту, spn скільки обертів за стрибок
  down(){const P=G.ps[G.me];if(!P||G.pause||P.chg!=null)return;if(P.air)this.spin(P);else P.chg=G.now},
  up(){const P=G.ps[G.me];if(!P||P.chg==null)return;const c=clamp((G.now-P.chg-.08)/.45,0,1);P.chg=null;if(!P.air)this.go(P,.42+.3*c)},
- go(P,h){P.air=1;P.ju=Math.sqrt(2*GRAV*h);P.spn=0;P.did=-9;P.land=0;if(P.kind=='me'){P.jh=r3(h);P.jn=(P.jn||0)+1;AU.hop();buzz(10);LEARN.ev('jump');this.send(P)}},
- spin(P){if(P.sp!=null)return;P.sp=0;P.spn++;if(P.kind=='me'){AU.hop(1);this.send(P)}},
+ go(P,h){P.air=1;P.ju=Math.sqrt(2*GRAV*h);P.spn=0;P.did=-9;P.land=0;if(P.kind=='me'){P.jh=r3(h);P.jn=(P.jn||0)+1;AU.hop();buzz(10);LEARN.ev('jump');if(h>=.6)LEARN.ev('high');this.send(P)}},
+ spin(P){if(P.sp!=null)return;P.sp=0;P.spn++;if(P.kind=='me'){LEARN.ev('spin');AU.hop(1);this.send(P)}},
  tick(P,dt){if(P.land>0)P.land-=dt;
   if(P.air){P.ju-=GRAV*dt;P.jy+=P.ju*dt;if(P.jy<=0){P.jy=0;P.air=0;P.land=.24;if(P.kind=='me')AU.stall()}}
   if(P.sp!=null){P.sp+=dt/.42;P.sa=smooth(P.sp)*Math.PI*2;if(P.sp>=1){P.sp=null;P.sa=0;P.did=G.now}}},
  cr(P){return P.chg!=null?.27*smooth((G.now-P.chg)/.3+.15):P.land>0?.17*Math.sin(P.land/.24*Math.PI):0},
  // за удар у повітрі очки ×2, після оберту ×3 і більше; оберт рахується ще мить після приземлення
- tag(P){const s=P.spn&&(P.sp!=null||P.air||G.now-P.did<.5)?P.spn:0;if(P.air&&mine(P.i))LEARN.ev('air');if(s)P.spn=P.air?s:0;return s?{m:2+s,pre:360*s+'° · ',k:'s'+s}:P.air?{m:2,pre:'У стрибку · ',k:'j'}:{m:1,pre:'',k:''}},
+ tag(P){const s=P.spn&&(P.sp!=null||P.air||G.now-P.did<.5)?P.spn:0;if(P.air&&mine(P.i))LEARN.ev('air');if(s&&mine(P.i))LEARN.ev('spinhit');if(s)P.spn=P.air?s:0;return s?{m:2+s,pre:360*s+'° · ',k:'s'+s}:P.air?{m:2,pre:'У стрибку · ',k:'j'}:{m:1,pre:'',k:''}},
  // онлайн шлемо лише сам стрибок, політ кожен рахує в себе
  send(P){if(net())ON.room.presence({j:[P.jn,P.jh,P.spn]}).catch(()=>{})},
  recv(P,j){if(!Array.isArray(j)||j.length!=3||!j.every(Number.isFinite))return;if(P.jn==null){P.jn=j[0];return}if(j[0]!=P.jn){P.jn=j[0];this.go(P,clamp(j[1],.2,.8))}if(P.air&&j[2]>P.spn&&P.sp==null)this.spin(P)}};
