@@ -265,6 +265,22 @@
     };
   }
 
-  const tools = { room: async () => room, sample: async () => (launch.has('tgWebAppData') ? sample : null), db: friendsDb };
+  // ---- рівень і досвід ----
+  // Теж у хмарі Telegram, окремо для кожного гравця: наш сервер цього не бачить.
+  async function account() {
+    const app = await ready, id = app?.initDataUnsafe?.user?.id;
+    if (!id || !app.isVersionAtLeast('6.9')) return null;
+    const call = (method, ...args) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('timeout')), 8000);
+      app.CloudStorage[method](...args, (err, value) => { clearTimeout(timer); err ? reject(new Error(err)) : resolve(value); });
+    });
+    return {
+      id: `tg${id}`,
+      get: async () => { const v = await call('getItem', 'progress'); return v ? JSON.parse(v) : null; },
+      set: v => call('setItem', 'progress', JSON.stringify(v)),
+    };
+  }
+
+  const tools = { room: async () => room, sample: async () => (launch.has('tgWebAppData') ? sample : null), db: friendsDb, acc: account };
   window.claude = { telegram: true, use: async name => (await tools[name]?.()) ?? null };
 })();

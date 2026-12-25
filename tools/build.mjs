@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-const FILES = ['page.html', 'body.js', 'head.js', 'rig.js', 'photo.js', 'world.js', 'maps.js', 'gost.js', 'mick.js', 'thumbs.js', 'crowd.js', 'emote.js', 'spec.js', 'jump.js', 'friends.js', 'stats.js', 'match.js', 'game.js'];
+const FILES = ['page.html', 'body.js', 'head.js', 'rig.js', 'photo.js', 'world.js', 'maps.js', 'gost.js', 'mick.js', 'thumbs.js', 'crowd.js', 'emote.js', 'spec.js', 'jump.js', 'friends.js', 'stats.js', 'level.js', 'match.js', 'game.js'];
 if (process.argv.includes('--list')) {
   console.log(FILES.join('\n'));
   process.exit();
@@ -16,7 +16,7 @@ const src = Object.fromEntries(FILES.map(f => [f, readFileSync(`${root}/game/src
 // Той самий порядок і ті самі переноси рядків, що й у src/build.py
 let html = src['page.html'] + ['body.js', 'head.js', 'rig.js', 'photo.js'].map(f => src[f]).join('\n') + '\n'
   + src['world.js'] + '\n' + src['maps.js'] + src['gost.js'] + src['mick.js'] + src['thumbs.js'] + src['crowd.js'] + src['emote.js'] + src['spec.js'] + src['jump.js']
-  + src['game.js'].replace('/*FRIENDS*/', () => src['friends.js'] + src['stats.js'] + src['match.js'])
+  + src['game.js'].replace('/*FRIENDS*/', () => src['friends.js'] + src['stats.js'] + src['level.js'] + src['match.js'])
   + '\n}</script>\n</body></html>\n';
 if (process.argv.includes('--raw')) {
   writeFileSync(1, html);
@@ -39,9 +39,9 @@ for (const [from, to] of TEXT) {
 html = html.replace(/<meta name="claude:[^>]*>\n?/g, '');
 
 if (!html.includes('</title>')) throw new Error('Не знайшов </title>: нікуди вставити shim.js');
-// Вкладку «Друзі» бачить лише той, у кого друзі вже є: гра ставить клас fr на <html>.
-if (!html.includes('id="b-fr"')) console.warn('Увага: у грі вже немає кнопки b-fr, перевір, чи вкладка «Друзі» схована');
-html = html.replace('</title>', '</title>\n<script src="shim.js"></script>\n<style>html:not(.fr) #b-fr,html:not(.fr) #ct [data-k=friends]{display:none!important}</style>');
+// Розділ меню «Друзі» бачить лише той, у кого друзі вже є: гра ставить клас fr на <html>.
+if (html.split('data-p="fr"').length !== 3) console.warn('Увага: змінився розділ data-p="fr", перевір, чи «Друзі» сховані');
+html = html.replace('</title>', '</title>\n<script src="shim.js"></script>\n<style>html:not(.fr) :is(#pgs,#pgn) [data-p=fr]{display:none!important}</style>');
 
 // Запит до Claude про фото беремо з самої гри, але живе він на сервері: інакше через наш ключ
 // можна було б питати що завгодно. Списки зачісок та одягу підставляємо з коду гри.

@@ -1,5 +1,5 @@
 // ===== Характеристики персонажів =====
-// Поки лише показ: на гру не впливають. Нічого не зберігають: рахуються з імені, статури та взуття,
+// Основа рахується з імені, статури та взуття й нічого не зберігає; свою прокачку гравець додає рівнями (level.js),
 // тож в одного персонажа вони однакові на всіх екранах. У кожного разом 30 очок з 50
 const ST={sel:null,N:['Швидкість','Сила','Стрибок','Техніка','Баланс'],SUM:30,
  B:{slim:[2,-2,1,0,0],mid:[0,0,0,1,0],fit:[1,1,1,0,-1],big:[-1,2,0,0,1],curvy:[-1,0,0,1,2],heavy:[-2,3,-2,0,2]},
@@ -8,11 +8,7 @@ const ST={sel:null,N:['Швидкість','Сила','Стрибок','Техн
   const v=this.N.map((_,i)=>clamp(6+(b[i]||0)+(s[i]||0)+Math.floor(R()*5)-2,2,10));
   for(let d;d=this.SUM-v.reduce((a,b)=>a+b,0);){const i=Math.floor(R()*5),k=v[i]+Math.sign(d);if(k>=2&&k<=10)v[i]=k}return v},
  box(l,n,seed){const d=document.createElement('div'),t=document.createElement('b');d.className='stt';t.textContent=n;d.append(t);
-  this.of(l,seed||n).forEach((v,i)=>{const r=document.createElement('div'),a=document.createElement('span'),m=document.createElement('i'),o=document.createElement('span');a.textContent=this.N[i];m.style.setProperty('--v',v*10+'%');m.setAttribute('aria-hidden','true');o.textContent=v;r.append(a,m,o);d.append(r)});return d},
- // усі персонажі: я, друзі, гравці з гри
- all(){const c=FR.cur,me=(l,n)=>({id:'me',n:n||'Я',l});return[['Я',[c?me(FR.own.my,FR.own.name):me(G.my,G.name)]],
-  ['Друзі',FR.all().map(f=>({id:'f'+f.id,n:f===c?G.name||'Без імені':f.n||'Без імені',seed:(f===c?G.name:f.n)||f.id,l:f===c?G.my:cleanLook(f.l)}))],
-  ['Гравці з гри',[...LOOKS,...PRE.slice(1)].map((l,i)=>({id:'g'+i,n:l.n||PREN[i-LOOKS.length],l:cleanLook(i<LOOKS.length?l:{...DEF,...l}),p:['ready',i]}))]]},
- tab(){const A=this.all(),L=A.flatMap(a=>a[1]);if(!this.sel)this.sel=FR.cur?'f'+FR.cur.id:'me';const q=L.find(e=>e.id==this.sel)||L[0],w=this.box(q.l,q.n,q.seed);w.classList.add('top');$('co').append(w);const sk=row('Скіл для ульти. Натисни, щоб вибрати й подивитися');sk.className='skl';SPC.grid(sk,q.n,()=>SPC.show(q.n));
-  for(const[t,list]of A){if(!list.length)continue;const r=row(t);r.className='grid';for(const e of list)r.append(tile(e.n,e.l,'full',e===q,()=>{this.sel=e.id;FR.view(e.l);const s=$('cb').scrollTop;tab('stats');$('cb').scrollTop=s},e.p))}
-  const p=document.createElement('p');p.className='sn';p.textContent='Залежать від імені, статури та взуття. Поки що лише для перегляду: на гру не впливають.';$('co').append(p)}};
+  this.of(l,seed||n).forEach((v,i)=>{const r=document.createElement('div'),a=document.createElement('span'),m=document.createElement('i'),o=document.createElement('span');a.textContent=this.N[i];m.style.setProperty('--v',v/15*100+'%');m.setAttribute('aria-hidden','true');o.textContent=v;r.append(a,m,o);d.append(r)});return d},
+ // моя вкладка: рівень і прокачка; коли правлю друга, лише його основа й скіл
+ tab(){const n=G.name||'Я',c=FR.cur;if(c)$('co').append(this.box(G.my,G.name||'Без імені',G.name||c.id));else LVL.tab(n);
+  const sk=row('Скіл для ульти. Натисни, щоб вибрати й подивитися');sk.className='skl';SPC.grid(sk,c?G.name||'Без імені':n,()=>SPC.show(c?G.name||'Без імені':n));if(!c)$('co').append(LVL.info)}};

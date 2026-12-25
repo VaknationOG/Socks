@@ -27,7 +27,7 @@ const FR={list:[],cur:null,own:null,sel:null,db:null,note:'',
    for(const id of store.get('frx',[]))if(M.has(id)){M.delete(id);d.doc('friends/'+id).delete().catch(()=>{})}store.set('frx',[]);
    this.list=this.list.filter(f=>!f.s||M.has(f.id)||f===this.cur);
    for(const[id,v]of M){const f=this.list.find(q=>q.id==id),t=+v.t||0;if(!f)this.list.push({id,n:String(v.n||'').slice(0,14),l:cleanLook(v.l),t,s:1});else if(t>f.t&&f!==this.cur){f.n=String(v.n||'').slice(0,14);f.l=cleanLook(v.l);f.t=t;f.s=1}}
-   this.list.sort((a,b)=>a.id<b.id?-1:1);this.keep();for(const f of this.list)if(!f.s||f.t>(+M.get(f.id)?.t||0))this.push(f);if(G.mode=='char'&&G.tab=='friends')tab('friends')}catch(e){console.info('db',e)}},
+   this.list.sort((a,b)=>a.id<b.id?-1:1);const n=pgL().length;this.keep();for(const f of this.list)if(!f.s||f.t>(+M.get(f.id)?.t||0))this.push(f);if(G.mode=='menu'){this.paint();if(n!=pgL().length)goPg(G.pgk||'play',1)}}catch(e){console.info('db',e)}},
  // один запис за раз на кожного друга; останній варіант завжди доходить
  async push(f){if(!this.db||f.busy){f.again=1;return}f.busy=1;do{f.again=0;const t=f.t;try{await this.db.doc('friends/'+f.id).set({n:f.n,l:packLook(f.l),t});f.s=1;this.say('Збережено')}catch(e){this.say('Поки збережено лише на цьому пристрої');break}}while(f.again);f.busy=0;this.keep()},
  say(t){this.note=t;const e=$('fnote');if(e)e.textContent=t},
@@ -37,22 +37,23 @@ const FR={list:[],cur:null,own:null,sel:null,db:null,note:'',
  // правки друга йдуть другові, мій персонаж лишається яким був
  done(){const f=this.cur;if(!f)return;if(!f.n){let k=1;while(this.list.some(q=>q!==f&&q.n=='Друг '+k))k++;f.n='Друг '+k}f.l=cleanLook(G.my);this.save(f);G.my=this.own.my;G.name=this.own.name;this.cur=this.own=null;this.sel=f.id;this.photo0()},
  // показати когось на сцені, не чіпаючи мого персонажа
- view(l){job++;setup([{look:cleanLook(l),name:'',kind:'show'}],-1);G.bag.st='none'},
+ view(l){if(G.mode=='menu'){const me=++job,k=cleanLook(l),step=bodyJob(k),go=()=>{if(me!=job||G.mode!='menu')return;Q.skip=performance.now()+400;if(step(14)){const P=G.ps[0],o=P.rig;P.rig=new Rig(k);P.rig.arm=o.arm;P.rig.f=o.f;P.rig.t=o.t;P.rig.blink=o.blink;scene.remove(o.g,o.sk);scene.add(P.rig.g,P.rig.sk);setTimeout(()=>o.dispose(),400)}else requestAnimationFrame(go)};go();return}job++;setup([{look:cleanLook(l),name:'',kind:'show'}],-1);G.bag.st='none'},
  photo0(){photo=null;$('pw').hidden=true;$('pm').textContent=''},
  play(f){G.my=cleanLook(f.l);G.name=f.n;store.set('my',packLook(G.my));store.set('name',G.name);menu()},
- del(f){this.list=this.list.filter(q=>q!==f);clearTimeout(f.tm);this.sel=null;this.view(G.my);this.keep();if(this.db)this.db.doc('friends/'+f.id).delete().catch(()=>this.gone(f));else this.gone(f);tab('friends')},
+ del(f){this.list=this.list.filter(q=>q!==f);clearTimeout(f.tm);this.sel=null;this.view(G.my);this.keep();if(this.db)this.db.doc('friends/'+f.id).delete().catch(()=>this.gone(f));else this.gone(f);this.paint()},
  gone(f){if(f.s)store.set('frx',[...store.get('frx',[]),f.id])},
- // вкладка редактора
- tab(){const r=row('Друзі');r.className='grid';const plus=(t,fn)=>{const b=document.createElement('button');b.className='tile add';b.textContent=t;b.onclick=fn;r.append(b)};
-  plus('+ Новий друг',()=>this.add());for(const f of this.all()){const b=tile(f.n||'Без імені',cleanLook(f.l),'full',f.id==this.sel,()=>{this.sel=this.sel==f.id?null:f.id;this.view(this.sel?f.l:G.my);const s=$('cb').scrollTop;tab('friends');$('cb').scrollTop=s});r.append(b);
-   if(f.id==this.sel){const w=document.createElement('div');w.className='fact';const act=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;w.append(x);return x};act('Грати',()=>this.play(f)).style.background='var(--gold)';if(!f.fix){act('Змінити',()=>this.edit(f));const d=act('Видалити',()=>{if(d.dataset.y)this.del(f);else{d.dataset.y=1;d.textContent='Точно видалити?'}})}w.append(ST.box(cleanLook(f.l),'Характеристики',f.n||f.id));r.append(w)}}
-  plus('+ Мій теперішній персонаж',()=>this.add(G.my));
-  const p=document.createElement('p');p.id='fnote';p.setAttribute('role','status');p.textContent=this.note||(this.all().length?'Друзі самі виходять грати з тобою в колі.':'Додай друга з фото або збери вручну й підпиши. Потім друзі самі виходитимуть грати з тобою в колі.');$('co').append(p);
-  if(this.list.length&&!window.claude?.telegram)this.send()},
+ // розділ меню «Друзі»: список, під ним дії для вибраного
+ paint(){const L=$('fl'),A=$('fa'),y=L.scrollTop,all=this.all(),r=document.createElement('div'),q=all.find(f=>f.id==this.sel);TH.q=[];L.textContent=A.textContent='';r.className='grid';L.append(r);$('fnm').textContent=q?q.n||'Без імені':all.length||'';
+  const plus=(t,fn)=>{const b=document.createElement('button');b.className='tile add';b.textContent=t;b.onclick=fn;r.append(b)};
+  plus('+ Новий друг',()=>this.add());for(const f of all)r.append(tile(f.n||'Без імені',cleanLook(f.l),'full',f===q,()=>{this.sel=f===q?null:f.id;this.view(this.sel?f.l:G.my);this.paint()}));
+  plus('+ Мій теперішній персонаж',()=>this.add(G.my));A.hidden=!q;
+  if(q){const act=(t,fn)=>{const x=document.createElement('button');x.textContent=t;x.onclick=fn;A.append(x);return x};act('Грати',()=>this.play(q)).style.background='var(--gold)';if(!q.fix){act('Змінити',()=>this.edit(q));act('Характеристики',()=>{this.edit(q);tab('stats')});const d=act('Видалити',()=>{if(d.dataset.y)this.del(q);else{d.dataset.y=1;d.textContent='Точно видалити?'}})}}
+  $('fnote').textContent=this.note||(all.length?'':'Додай друга з фото або збери вручну й підпиши. Потім друзі самі виходитимуть грати з тобою в колі.');
+  if(this.list.length&&!window.claude?.telegram)this.send(L);L.scrollTop=y;cardTops()},
  // з прев'ю в Telegram: код іде повідомленням боту, бот відповідає кнопкою. Друзі потрапляють лише тому, хто надіслав
- send(){const c=FCODE.all(this.list),a=document.createElement('a'),n=document.createElement('p');a.id='ftg';a.className='go1';a.style.cssText='display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;border-radius:14px;padding:8px 14px;font-size:17px';a.textContent='Перенести друзів у мій Telegram';a.target='_blank';a.rel='noopener';a.href='https://t.me/Socksgame_bot?text='+encodeURIComponent(c);
+ send(L){const c=FCODE.all(this.list),a=document.createElement('a'),n=document.createElement('p');a.id='ftg';a.className='go1';a.style.cssText='display:flex;align-items:center;justify-content:center;text-align:center;text-decoration:none;border-radius:14px;padding:8px 14px;font-size:17px';a.textContent='Перенести друзів у мій Telegram';a.target='_blank';a.rel='noopener';a.href='https://t.me/Socksgame_bot?text='+encodeURIComponent(c);
   n.textContent='Відкриється бот із готовим повідомленням. Надішли його і натисни кнопку у відповіді. Якщо поле порожнє, встав текст: він уже скопійований.';
-  a.onclick=()=>{const old=()=>{const t=document.createElement('textarea');t.value=c;document.body.append(t);t.select();try{document.execCommand('copy')}catch(e){}t.remove()};try{navigator.clipboard.writeText(c).catch(old)}catch(e){old()}};$('co').append(a,n)}};
+  a.onclick=()=>{const old=()=>{const t=document.createElement('textarea');t.value=c;document.body.append(t);t.select();try{document.execCommand('copy')}catch(e){}t.remove()};try{navigator.clipboard.writeText(c).catch(old)}catch(e){old()}};L.append(a,n)}};
 // хто грає поруч: спершу друзі, тоді решта
 let frMix=null;
 function crew(n){const A=FR.all().filter(f=>f.n&&f.n!=G.name);if(!frMix)frMix=Math.random();const k=A.length?Math.floor(frMix*A.length):0,o=[...A.slice(k),...A.slice(0,k)].map(f=>({look:f.l,name:f.n}));for(const i of[2,3,4,5,0,1])o.push({look:i,name:LOOKS[i].n});return o.slice(0,n).map(q=>({...q,kind:'bot'}))}

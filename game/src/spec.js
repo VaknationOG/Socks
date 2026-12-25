@@ -63,7 +63,7 @@ const SPC={UL:100,LV:[100,170,240],pre:'',uc:0,on:0,
  ready(P){return this.um(P)>=this.UL},
  // крутіший трюк дає більше; повтор того самого вдвічі менше, спешл сам себе не заряджає
  gain(P,su,kind,J){if(su[1]=='_'){if(++this.uc>1){this.lit(1);if(!mine(P.i)||!P.cp0)pop('Комбо-ульта ×'+this.uc+'!','big')}}else{this.uc=0;this.lit(0)}
-  if(su[1]=='_'||!['solo','circle','online','pass'].includes(G.mode)||G.ps.length>1&&P.row>8)return;const id=su+kind+J.k;let v=(kind=='atw'?MOVES.atw.p:su=='head'&&kind=='stall'?MOVES.cap.p:MOVES[su].p*(kind=='stall'?1.5:1))*.48*J.m;if(P.gl==id)v/=2;P.gl=id;const was=this.lv(P);this.fill(P,this.um(P)+v);if(P.kind=='me'){const l=this.lv(P);if(l>was){pop(l>1?'Комбо-ульта ×'+l+' готова':'Ульта готова: '+this.of(P).n,'hot');buzz(25);if(AU.c){const t=AU.c.currentTime;[0,7,12].forEach((s,i)=>AU.tone(t+i*.07,520*2**(s/12),.25,.12,'triangle'))}}this.btn()}},
+  if(su[1]=='_'||!['solo','circle','online','pass'].includes(G.mode)||G.ps.length>1&&P.row>8)return;const id=su+kind+J.k;let v=(kind=='atw'?MOVES.atw.p:su=='head'&&kind=='stall'?MOVES.cap.p:MOVES[su].p*(kind=='stall'?1.5:1))*.48*J.m;if(P.gl==id)v/=2;if(P.kind=='me')v*=LVL.k(1);P.gl=id;const was=this.lv(P);this.fill(P,this.um(P)+v);if(P.kind=='me'){const l=this.lv(P);if(l>was){pop(l>1?'Комбо-ульта ×'+l+' готова':'Ульта готова: '+this.of(P).n,'hot');buzz(25);if(AU.c){const t=AU.c.currentTime;[0,7,12].forEach((s,i)=>AU.tone(t+i*.07,520*2**(s/12),.25,.12,'triangle'))}}this.btn()}},
  coming:P=>G.bag.st=='air'&&G.bag.to==P.i&&!G.bag.wild,
  plan(P,m){const b=G.bag,pk=b.p.y+(b.v.y>0?b.v.y*b.v.y/(2*GRAV):0),h=Math.min(m.K[1],pk-.03),T=timeTo(b.p,b.v,h);return h<m.low||T<.3?null:{h,T}},
  kp:(m,h)=>V(m.K[0],h,m.K[2]),
