@@ -60,7 +60,7 @@ class Rig{
     else{q.setFromAxisAngle(X1,.55);an=cp.clone().add(V(0,-.45,-.13));pole.set(s*.1,.3,1)}
     F.lift=damp(F.lift,1,16,dt);lift=Math.max(lift,clamp(f.y/.7,0,1.2));side-=s;kn=f.y;
    }else if(o.air){ // у стрибку вільна нога підібрана, носок униз
-    F.plant=null;F.step=null;an=o.spin?V(s*.045,.16,s*-.03):V(s*.11,.21,s>0?.03:-.15);q.setFromAxisAngle(X1,.5);F.lift=damp(F.lift,0,14,dt)
+    F.plant=null;F.step=null;const u=o.vy||0,k=1-Math.abs(u)**(u>0?.6:.85);an=o.spin?V(s*.045,.16,s*-.03):V(s*lerp(.085,.12,k),lerp(u>0?-.03:.03,.27,k),u>0?lerp(s>0?-.08:-.2,s>0?.04:-.24,k):lerp(s>0?.12:.03,s>0?.04:-.24,k));q.setFromAxisAngle(X1,o.spin?.5:lerp(u>0?.85:-.08,.55,k));F.lift=damp(F.lift,0,14,dt)
    }else{ // опорна/крокуюча нога
     const home=V(s*(.1+(o.wide||0)),.075,s*.02);const hw=toW(home);if(!F.plant){F.plant=toW(F.an);F.step={t:0,a:F.plant.clone()}}
     const oth=this.f[-s];if(!F.step&&F.plant.distanceTo(hw)>.13&&!(oth.step&&oth.step.t<.6)&&!(feet&&feet[-s]&&feet[-s].on&&F.plant.distanceTo(hw)<.3))F.step={t:0,a:F.plant.clone()};
@@ -81,7 +81,7 @@ class Rig{
   // руки: баланс протилежною до ноги
   this.cheer=Math.max(0,this.cheer-dt);for(const s of[1,-1]){const A=this.arm[s],k=s>0?'+':'-',opp=side==s?1:.7;let z=.16+lift*.75*opp,x=-.12-lift*.35+Math.sin(this.t*4+s)*.05,e=.45+lift*.4,ad=11;
    if(rw>.02){const w=rw*(1-.6*Math.min(1,lift)),u=gu/Math.max(rw,.01)*s,am=.38+.42*fast;x=lerp(x,.02+u*am,w);z=lerp(z,.13+.06*fast,w);e=lerp(e,.5+.85*fast-u*.3,w);ad=11+17*w}
-   if(o.bal||o.head){const w=o.bal?1:.7;z=.3+.1*w+.07*Math.sin(this.t*1.9+s*1.1);x=-.26-s*.07+.09*Math.sin(this.t*2.3+s*1.7);e=.85+.12*Math.sin(this.t*1.6+s);ad=8}const bk=clamp(-(o.leanX||0)/.62,0,1);if(bk>0){z=lerp(z,.52+.05*Math.sin(this.t*2+s),bk);x=lerp(x,.3+s*.06,bk);e=lerp(e,.8,bk);ad=9}if(o.air){z=o.spin?.12:.85;x=o.spin?-.75:-.45;e=o.spin?1.9:.55;ad=16}if(o.shrug){z=.75;x=-.35;e=1.35}if(this.cheer>0){z=.5;x=-2.5+Math.sin(this.t*14+s)*.2;e=.5}
+   if(o.bal||o.head){const w=o.bal?1:.7;z=.3+.1*w+.07*Math.sin(this.t*1.9+s*1.1);x=-.26-s*.07+.09*Math.sin(this.t*2.3+s*1.7);e=.85+.12*Math.sin(this.t*1.6+s);ad=8}const bk=clamp(-(o.leanX||0)/.62,0,1);if(bk>0){z=lerp(z,.52+.05*Math.sin(this.t*2+s),bk);x=lerp(x,.3+s*.06,bk);e=lerp(e,.8,bk);ad=9}if(o.air){z=o.spin?.12:.85;x=o.spin?-.75:-.45;e=o.spin?1.9:.55;ad=16;if(!o.spin){const u=o.vy||0,r=Math.max(0,u),f=Math.max(0,-u);z=lerp(lerp(1.2,.4,r),1.5,f);x=lerp(lerp(-.3,-2.6,r),-.15,f);e=lerp(.45,.25,f);ad=20}}else if(o.wind){z=.42;x=.95;e=.35;ad=16}else if(o.imp>.35){z=.75;x=-.55;e=.6;ad=14}if(o.shrug){z=.75;x=-.35;e=1.35}if(this.cheer>0){z=.5;x=-2.5+Math.sin(this.t*14+s)*.2;e=.5}
    if(o.hold&&s==-1){z=.12;x=-.75;e=1.05}if(o.throw&&s==-1){z=.1;x=-1.5;e=.25}
    A.x=damp(A.x,x,ad,dt);A.z=damp(A.z,z,ad,dt);A.e=damp(A.e,e,ad,dt);b['armU'+k].rotation.set(A.x,0,s*A.z);b['armL'+k].rotation.set(-A.e,0,s*-.1);b['hand'+k].rotation.x=-.1}
   // міміка: радість, подив, прикрість, зосередженість
